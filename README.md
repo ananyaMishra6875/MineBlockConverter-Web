@@ -4,6 +4,8 @@ A web app that turns a Minecraft build's material list into **exactly what you n
 
 Build tutorials often open with a materials page: *"236 oak stairs, 36 birch gates, 6 beds..."*. But they don't tell you how many logs that is, or how many stacks to bring. MineBlock Converter works that out, and its shopping list lets you plan a whole build at once.
 
+![The calculator working out 324 stairs: 486 planks (7 stacks + 38) and 122 logs (1 stack + 58)](docs/screenshot1.png)
+
 ## Features
 
 - **Works back through every recipe step.** Banners need sticks, sticks need planks, planks need logs. The app follows the chain all the way to what you gather.
@@ -25,6 +27,10 @@ Beds          ×2    →  6 wool · 6 planks · 2 logs
 ───────────────────────────────────────────────
 Total: 42 planks · 12 stone · 6 wool · 11 logs · 12 cobblestone
 ```
+
+The shopping list in the app, with trapdoors, gates and stairs combined into one total:
+
+![A shopping list of 36 trapdoors, 12 gates and 195 stairs, with a combined total of 450 planks, 48 sticks and 113 logs](docs/screenshot2.png)
 
 ## How it works
 
