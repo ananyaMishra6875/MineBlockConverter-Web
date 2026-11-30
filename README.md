@@ -1,0 +1,99 @@
+# MineBlock Converter
+
+A web app that turns a Minecraft build's material list into **exactly what you need to gather**, counted in stacks.
+
+Build tutorials often open with a materials page: *"236 oak stairs, 36 birch gates, 6 beds..."*. But they don't tell you how many logs that is, or how many stacks to bring. MineBlock Converter works that out, and its shopping list lets you plan a whole build at once.
+
+## Features
+
+- **Works back through every recipe step.** Banners need sticks, sticks need planks, planks need logs. The app follows the chain all the way to what you gather.
+- **Recipes with more than one ingredient.** For example, a bed takes 3 wool + 3 planks, and a fence takes planks + sticks.
+- **A shopping list for a whole build.** Add items, edit quantities in place, and get combined totals.
+- **Leftovers are shared across the list.** Totals are worked out for the whole list at once, so spare planks from one item count toward the next. For example, 4 stairs + 1 banner needs 2 logs together, not 3.
+- **Stack counts** next to every total, e.g. `300 planks (4 stacks + 44)`.
+- **28 items in four families:** wood, stone, cobblestone and wool. This includes building blocks like planks and logs.
+- **Copy the list** as plain text to paste into chat or notes.
+- **Saved between visits:** your list stays in the browser.
+- **Dark mode:** light theme is enabled by default and the theme is remembered across visits.
+
+### Example
+
+```
+Stairs        ×24   →  36 planks · 9 logs
+Stone Stairs  ×8    →  12 stone · 12 cobblestone
+Beds          ×2    →  6 wool · 6 planks · 2 logs
+───────────────────────────────────────────────
+Total: 42 planks · 12 stone · 6 wool · 11 logs · 12 cobblestone
+```
+
+## How it works
+
+Recipes form a small dependency graph. Items (Stairs, Beds) are made from materials (Planks, Wool), and those can be made from other materials (Logs). Things with no recipe, like logs, cobblestone and wool, are gathered directly.
+
+To work out a list, the server:
+
+1. **Finds every material involved**, walking the recipe graph breadth-first from the items you picked.
+2. **Processes materials in dependency order** using a topological sort (Kahn's algorithm). A material is only worked out once *every* recipe that uses it has added its share.
+3. **Rounds up once per material**, on the combined amount. Because of step 2, rounding happens on the whole list's total rather than on each item separately.
+
+New recipes are data. Adding a family means adding lines to [`RecipeRepository`](src/main/java/com/ananya/mineblockconverter/model/RecipeRepository.java):
+
+```java
+.block("Planks", 4, of("Logs", 1))                  // 1 log → 4 planks
+.ingredient("Sticks", 4, of("Planks", 2))           // 2 planks → 4 sticks
+.item("Beds", 1, of("Wool", 3), of("Planks", 3))    // 3 wool + 3 planks → 1 bed
+```
+
+## Tech stack
+
+- **Backend:** Java 21, Spring Boot 4, Maven
+- **Frontend:** HTML, CSS and plain JavaScript, with no framework
+- **Tests:** JUnit 5
+
+## Running it locally
+
+You need **Java 21** or newer. Maven comes with the project, so you don't need to install it.
+
+```bash
+# macOS / Linux
+./mvnw spring-boot:run
+
+# Windows
+mvnw.cmd spring-boot:run
+```
+
+Then open <http://localhost:8080>.
+
+Run the tests with `./mvnw test` (or `mvnw.cmd test`).
+
+## API
+
+| Method | Endpoint | What it does |
+|---|---|---|
+| `GET` | `/materials` | Lists the items you can pick, in dropdown order |
+| `GET` | `/convert?material=Beds&quantity=2` | Works out one item |
+| `POST` | `/convert/batch` | Works out a whole list. Body: `{"Stairs": 24, "Beds": 2}` |
+
+## Project structure
+
+```
+src/main/java/com/ananya/mineblockconverter/
+├── controller/   REST endpoints and error handling
+├── model/        Recipe, RecipeBook, RecipeRepository (the recipe data) and result types
+└── service/      ConverterService: the recipe-graph calculation
+src/main/resources/static/
+├── index.html    The page
+├── script.js     Calculator, shopping list, copy, dark mode
+└── styles.css
+```
+
+## Roadmap
+
+- [x] Shopping list, saved between visits, with copy to clipboard
+- [x] Dark mode
+- [x] Stone, cobblestone and wool families
+- [x] Recipes with more than one ingredient (beds, banners, fences, signs)
+- [x] Building blocks like planks and logs can be picked directly
+- [ ] Group the item dropdown by family
+- [ ] Wood types (oak, spruce, dark oak, …) with totals for each type
+- [ ] Saved, named lists you can reopen
