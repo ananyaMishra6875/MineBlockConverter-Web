@@ -9,7 +9,7 @@ public class RecipeRepository {
      */
     public static RecipeBook load() {
         return new RecipeBook()
-                // Wood family
+                .family("Wood")
                 .block("Logs")
                 .block("Planks", 4, of("Logs", 1))
                 .ingredient("Sticks", 4, of("Planks", 2))
@@ -25,7 +25,7 @@ public class RecipeRepository {
                 .item("Boats", 1, of("Planks", 5))
                 .item("Chests", 1, of("Planks", 8))
 
-                // Stone family: stone is smelted from cobblestone
+                .family("Stone")  // stone is smelted from cobblestone
                 .block("Stone", 1, of("Cobblestone", 1))
                 .item("Stone Stairs", 4, of("Stone", 6))
                 .item("Stone Slabs", 6, of("Stone", 3))
@@ -33,14 +33,14 @@ public class RecipeRepository {
                 .item("Stone Buttons", 1, of("Stone", 1))
                 .item("Stone Pressure Plates", 1, of("Stone", 2))
 
-                // Cobblestone family
+                .family("Cobblestone")
                 .block("Cobblestone")
                 .item("Cobblestone Stairs", 4, of("Cobblestone", 6))
                 .item("Cobblestone Slabs", 6, of("Cobblestone", 3))
                 .item("Cobblestone Walls", 6, of("Cobblestone", 6))
                 .item("Furnaces", 1, of("Cobblestone", 8))
 
-                // Wool family: wool is sheared from sheep
+                .family("Wool")  // wool is sheared from sheep
                 .block("Wool")
                 .item("Carpets", 3, of("Wool", 2))
                 .item("Beds", 1, of("Wool", 3), of("Planks", 3))

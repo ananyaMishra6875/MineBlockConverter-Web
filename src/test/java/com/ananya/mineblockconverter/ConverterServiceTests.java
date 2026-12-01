@@ -3,6 +3,7 @@ package com.ananya.mineblockconverter;
 import com.ananya.mineblockconverter.model.BatchResult;
 import com.ananya.mineblockconverter.model.ConversionResult;
 import com.ananya.mineblockconverter.model.Ingredient;
+import com.ananya.mineblockconverter.model.MaterialGroup;
 import com.ananya.mineblockconverter.model.ResourceAmount;
 import com.ananya.mineblockconverter.service.ConverterService;
 import org.junit.jupiter.api.Test;
@@ -136,6 +137,18 @@ class ConverterServiceTests {
 
         assertEquals(List.of("Logs", "Planks", "Stairs"), names.subList(0, 3));
         assertEquals(names.indexOf("Stone Stairs") - 1, names.indexOf("Stone"));
+    }
+
+    @Test
+    void dropdownIsGroupedByFamily() {
+        List<MaterialGroup> groups = service.getMaterialGroups();
+
+        assertEquals(List.of("Wood", "Stone", "Cobblestone", "Wool"),
+                groups.stream().map(MaterialGroup::family).toList());
+        assertEquals(List.of("Wool", "Carpets", "Beds", "Banners"), groups.get(3).items());
+        // The groups hold the same names, in the same order, as the plain list
+        assertEquals(service.getMaterialNames(),
+                groups.stream().flatMap(group -> group.items().stream()).toList());
     }
 
     @Test

@@ -48,20 +48,26 @@ function formatStacks(count) {
     return leftover ? `${stackText} + ${leftover}` : stackText;
 }
 
-// Returns the material names, or null if they couldn't be loaded.
+// Fills the dropdown, one group per family (Wood, Stone, ...).
+// Returns every material name, or null if they couldn't be loaded.
 async function loadMaterials() {
     try {
-        const response = await fetch("/materials");
+        const response = await fetch("/materials/groups");
         if (!response.ok) throw new Error("Could not load crafting items.");
 
-        const materials = await response.json();
-        materials.forEach(material => {
-            const option = document.createElement("option");
-            option.value = material;
-            option.textContent = material;
-            materialSelect.appendChild(option);
+        const groups = await response.json();
+        groups.forEach(group => {
+            const optgroup = document.createElement("optgroup");
+            optgroup.label = group.family;
+            group.items.forEach(material => {
+                const option = document.createElement("option");
+                option.value = material;
+                option.textContent = material;
+                optgroup.appendChild(option);
+            });
+            materialSelect.appendChild(optgroup);
         });
-        return materials;
+        return groups.flatMap(group => group.items);
     } catch (error) {
         showError(error.message);
         return null;
@@ -374,6 +380,27 @@ function renderListNumbers() {
 
     document.getElementById("totalPills").replaceChildren(
         ...listTotals.map(total => totalPill(total.item, total.count)));
+    showSavings();
+}
+
+// What working the list out together saves, compared with adding up the rows,
+// e.g. [{item: "Logs", count: 1}]. Empty when it saves nothing.
+function listSavings() {
+    const rowSums = new Map();
+    shoppingList.forEach(entry => (entry.needs ?? []).forEach(need =>
+        rowSums.set(need.item, (rowSums.get(need.item) ?? 0) + need.count)));
+
+    return listTotals
+        .map(total => ({item: total.item, count: (rowSums.get(total.item) ?? 0) - total.count}))
+        .filter(saving => saving.count > 0);
+}
+
+// e.g. "Combining saves you 2 planks · 1 log"
+function showSavings() {
+    const savingsLine = document.getElementById("listSavings");
+    const savings = listSavings();
+    savingsLine.hidden = savings.length === 0;
+    savingsLine.textContent = `Combining saves you ${needsText(savings)} compared with crafting each item separately.`;
 }
 
 // One total, e.g. [icon] "300 planks (4 stacks + 44)"

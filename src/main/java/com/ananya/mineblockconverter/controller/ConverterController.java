@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.*;
 
 import com.ananya.mineblockconverter.model.BatchResult;
 import com.ananya.mineblockconverter.model.ConversionResult;
+import com.ananya.mineblockconverter.model.MaterialGroup;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
@@ -27,6 +28,11 @@ public class ConverterController {
     @GetMapping("/materials")
     public List<String> getMaterials() {
         return converterService.getMaterialNames();
+    }
+
+    @GetMapping("/materials/groups")
+    public List<MaterialGroup> getMaterialGroups() {
+        return converterService.getMaterialGroups();
     }
 
     @GetMapping("/convert")

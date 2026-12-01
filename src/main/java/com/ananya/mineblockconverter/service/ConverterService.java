@@ -3,6 +3,7 @@ package com.ananya.mineblockconverter.service;
 import com.ananya.mineblockconverter.model.BatchResult;
 import com.ananya.mineblockconverter.model.ConversionResult;
 import com.ananya.mineblockconverter.model.Ingredient;
+import com.ananya.mineblockconverter.model.MaterialGroup;
 import com.ananya.mineblockconverter.model.Recipe;
 import com.ananya.mineblockconverter.model.RecipeBook;
 import com.ananya.mineblockconverter.model.RecipeRepository;
@@ -58,6 +59,10 @@ public class ConverterService {
 
     public List<String> getMaterialNames() {
         return book.selectableNames();
+    }
+
+    public List<MaterialGroup> getMaterialGroups() {
+        return book.groups();
     }
 
     private void validate(String materialName, int quantity) {

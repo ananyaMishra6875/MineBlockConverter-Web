@@ -11,7 +11,7 @@ Build tutorials often open with a materials page: *"236 oak stairs, 36 birch gat
 - **Works back through every recipe step.** Banners need sticks, sticks need planks, planks need logs. The app follows the chain all the way to what you gather.
 - **Recipes with more than one ingredient.** For example, a bed takes 3 wool + 3 planks, and a fence takes planks + sticks.
 - **A shopping list for a whole build.** Add items, edit quantities in place, and get combined totals.
-- **Leftovers are shared across the list.** Totals are worked out for the whole list at once, so spare planks from one item count toward the next. For example, 4 stairs + 1 banner needs 2 logs together, not 3.
+- **Leftovers are shared across the list.** Totals are worked out for the whole list at once, so spare planks from one item count toward the next. For example, 4 stairs + 1 banner needs 2 logs together, not 3, and the list tells you what combining saved.
 - **Stack counts** next to every total, e.g. `300 planks (4 stacks + 44)`.
 - **28 items in four families:** wood, stone, cobblestone and wool. This includes building blocks like planks and logs.
 - **Copy the list** as plain text to paste into chat or notes.
@@ -77,6 +77,7 @@ Run the tests with `./mvnw test` (or `mvnw.cmd test`).
 | Method | Endpoint | What it does |
 |---|---|---|
 | `GET` | `/materials` | Lists the items you can pick, in dropdown order |
+| `GET` | `/materials/groups` | The same items, grouped by family (Wood, Stone, ...) |
 | `GET` | `/convert?material=Beds&quantity=2` | Works out one item |
 | `POST` | `/convert/batch` | Works out a whole list. Body: `{"Stairs": 24, "Beds": 2}` |
 
@@ -100,6 +101,6 @@ src/main/resources/static/
 - [x] Stone, cobblestone and wool families
 - [x] Recipes with more than one ingredient (beds, banners, fences, signs)
 - [x] Building blocks like planks and logs can be picked directly
-- [ ] Group the item dropdown by family
+- [x] Group the item dropdown by family
 - [ ] Wood types (oak, spruce, dark oak, …) with totals for each type
 - [ ] Saved, named lists you can reopen

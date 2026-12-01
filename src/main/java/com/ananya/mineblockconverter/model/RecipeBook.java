@@ -3,6 +3,7 @@ package com.ananya.mineblockconverter.model;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -25,18 +26,30 @@ public class RecipeBook {
     private final Map<String, Recipe> recipes = new HashMap<>();
     private final List<String> selectable = new ArrayList<>();
     private final Set<String> materials = new HashSet<>();
+    // Dropdown families in order, each with the names picked from it.
+    private final Map<String, List<String>> families = new LinkedHashMap<>();
+    private String currentFamily = "Other";
+
+    /** Starts a family: everything added after this, until the next family, belongs to it. */
+    public RecipeBook family(String name) {
+        if (families.containsKey(name)) {
+            throw new IllegalStateException("The " + name + " family is in the recipe book twice.");
+        }
+        currentFamily = name;
+        return this;
+    }
 
     /** An item you craft and place, e.g. Stairs. */
     public RecipeBook item(String name, int output, Ingredient... inputs) {
         addRecipe(name, output, inputs);
-        selectable.add(name);
+        addSelectable(name);
         return this;
     }
 
     /** A building block that is crafted, e.g. Planks from Logs. */
     public RecipeBook block(String name, int output, Ingredient... inputs) {
         addRecipe(name, output, inputs);
-        selectable.add(name);
+        addSelectable(name);
         materials.add(name);
         return this;
     }
@@ -44,7 +57,7 @@ public class RecipeBook {
     /** A building block that is gathered directly, e.g. Logs. */
     public RecipeBook block(String name) {
         checkNew(name);
-        selectable.add(name);
+        addSelectable(name);
         materials.add(name);
         return this;
     }
@@ -66,6 +79,13 @@ public class RecipeBook {
         return List.copyOf(selectable);
     }
 
+    /** The same names as {@link #selectableNames()}, split into families. */
+    public List<MaterialGroup> groups() {
+        return families.entrySet().stream()
+                .map(family -> new MaterialGroup(family.getKey(), List.copyOf(family.getValue())))
+                .toList();
+    }
+
     public boolean isSelectable(String name) {
         return selectable.contains(name);
     }
@@ -73,6 +93,11 @@ public class RecipeBook {
     /** True for building blocks and ingredients: things that show up in "needs" and totals. */
     public boolean isMaterial(String name) {
         return materials.contains(name);
+    }
+
+    private void addSelectable(String name) {
+        selectable.add(name);
+        families.computeIfAbsent(currentFamily, family -> new ArrayList<>()).add(name);
     }
 
     private void addRecipe(String name, int output, Ingredient... inputs) {

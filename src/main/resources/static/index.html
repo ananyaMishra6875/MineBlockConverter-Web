@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#1d2520">
     <title>MineBlock Converter</title>
-    <link rel="stylesheet" href="styles.css?v=20261122d">
+    <link rel="stylesheet" href="styles.css?v=20261201a">
     <script>
         // Pick the theme before the page draws, so there's no flash of the wrong colours.
         // Light unless the user picked dark before. script.js handles the toggle.
@@ -116,16 +116,17 @@
                         <div class="list-row list-head" role="row">
                             <span role="columnheader">Item</span>
                             <span role="columnheader">Quantity</span>
-                            <span role="columnheader">Needs</span>
+                            <span role="columnheader">Each item needs</span>
                             <span role="columnheader"><span class="visually-hidden">Remove</span></span>
                         </div>
                         <div id="listRows" role="rowgroup"></div>
                     </div>
 
                     <div class="list-totals" aria-live="polite">
-                        <span>Combined total</span>
+                        <span>What to gather</span>
                         <div class="total-pills" id="totalPills"></div>
                     </div>
+                    <p class="list-savings" id="listSavings" hidden></p>
                     <p class="list-note">The total is worked out for the whole list at once (1 log = 4 planks, 2 planks = 4 sticks, 1 cobblestone smelts into 1 stone), so leftovers from one item count toward the next. That's why it can be less than adding up the rows. Logs, cobblestone and wool are gathered directly.</p>
                     <p class="list-error" id="listError" role="alert" hidden></p>
                 </div>
@@ -134,6 +135,6 @@
 
         <footer><span>MineBlock Tools</span><span>Java 21 · Spring Boot · Maven</span></footer>
     </div>
-    <script src="script.js?v=20261122e"></script>
+    <script src="script.js?v=20261201a"></script>
 </body>
 </html>
