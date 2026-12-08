@@ -5,6 +5,7 @@ import com.ananya.mineblockconverter.model.ConversionResult;
 import com.ananya.mineblockconverter.model.Ingredient;
 import com.ananya.mineblockconverter.model.MaterialGroup;
 import com.ananya.mineblockconverter.model.ResourceAmount;
+import com.ananya.mineblockconverter.model.WoodType;
 import com.ananya.mineblockconverter.service.ConverterService;
 import org.junit.jupiter.api.Test;
 
@@ -62,6 +63,27 @@ class ConverterServiceTests {
         assertEquals(needs("Bamboo Planks", 5, "Blocks of Bamboo", 3, "Bamboo", 27),
                 service.convert("Bamboo Rafts", 1).needs());
         assertFalse(service.getMaterialNames().contains("Bamboo Boats"));
+    }
+
+    @Test
+    void woodTypesSayWhatEachItemIsCalled() {
+        Map<String, WoodType> woods = new LinkedHashMap<>();
+        service.getWoodTypes().forEach(wood -> woods.put(wood.name(), wood));
+
+        assertEquals(12, woods.size());
+        assertEquals(List.of("Logs", "Planks", "Stairs", "Slabs", "Trapdoors", "Doors", "Gates",
+                        "Fence Posts", "Signs", "Buttons", "Pressure Plates", "Boats"),
+                List.copyOf(woods.get("Oak").items().keySet()));
+        assertEquals("Dark Oak Stairs", woods.get("Dark Oak").items().get("Stairs"));
+        // Nether wood: logs are stems, and there are no boats
+        assertEquals("Crimson Stems", woods.get("Crimson").items().get("Logs"));
+        assertFalse(woods.get("Crimson").items().containsKey("Boats"));
+        // Bamboo: a block of bamboo takes the place of logs, and its boat is a raft
+        assertEquals("Blocks of Bamboo", woods.get("Bamboo").items().get("Logs"));
+        assertEquals("Bamboo Rafts", woods.get("Bamboo").items().get("Boats"));
+        // Every name the picker can produce can be worked out
+        woods.values().forEach(wood -> wood.items().values().forEach(name ->
+                assertTrue(service.getMaterialNames().contains(name), name)));
     }
 
     @Test

@@ -8,6 +8,7 @@ import com.ananya.mineblockconverter.model.Recipe;
 import com.ananya.mineblockconverter.model.RecipeBook;
 import com.ananya.mineblockconverter.model.RecipeRepository;
 import com.ananya.mineblockconverter.model.ResourceAmount;
+import com.ananya.mineblockconverter.model.WoodType;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -63,6 +64,10 @@ public class ConverterService {
 
     public List<MaterialGroup> getMaterialGroups() {
         return book.groups();
+    }
+
+    public List<WoodType> getWoodTypes() {
+        return book.woodTypes();
     }
 
     private void validate(String materialName, int quantity) {

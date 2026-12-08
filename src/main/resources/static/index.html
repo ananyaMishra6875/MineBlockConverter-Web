@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#1d2520">
     <title>MineBlock Converter</title>
-    <link rel="stylesheet" href="styles.css?v=20261201a">
+    <link rel="stylesheet" href="styles.css?v=20261208b">
     <script>
         // Pick the theme before the page draws, so there's no flash of the wrong colours.
         // Light unless the user picked dark before. script.js handles the toggle.
@@ -53,6 +53,14 @@
                                 </select>
                             </div>
                             <p class="field-error" id="materialError" role="alert"></p>
+                        </div>
+
+                        <!-- Shown by script.js when a wood item (Stairs, Planks, ...) is picked -->
+                        <div class="field-group wood-group" id="woodGroup" hidden>
+                            <label for="woodSelect">Wood type</label>
+                            <div class="select-wrap">
+                                <select id="woodSelect"></select>
+                            </div>
                         </div>
 
                         <div class="field-group">
@@ -127,7 +135,7 @@
                         <div class="total-pills" id="totalPills"></div>
                     </div>
                     <p class="list-savings" id="listSavings" hidden></p>
-                    <p class="list-note">The total is worked out for the whole list at once (1 log = 4 planks, 2 planks = 4 sticks, 1 cobblestone smelts into 1 stone), so leftovers from one item count toward the next. That's why it can be less than adding up the rows. Logs, cobblestone and wool are gathered directly.</p>
+                    <p class="list-note">The total is worked out for the whole list at once (1 log = 4 planks, 2 planks = 4 sticks, 1 cobblestone smelts into 1 stone), so leftovers from one item count toward the next. That's why it can be less than adding up the rows. Logs, cobblestone and wool are gathered directly. Sticks, chests and beds can use planks of any wood.</p>
                     <p class="list-error" id="listError" role="alert" hidden></p>
                 </div>
             </section>
@@ -135,6 +143,6 @@
 
         <footer><span>MineBlock Tools</span><span>Java 21 · Spring Boot · Maven</span></footer>
     </div>
-    <script src="script.js?v=20261208a"></script>
+    <script src="script.js?v=20261208b"></script>
 </body>
 </html>

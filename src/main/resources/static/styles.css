@@ -169,6 +169,7 @@ select:focus, input:focus { outline: 3px solid var(--focus-ring); border-color: 
 .quantity-control button:last-child { border-left: 1px solid var(--line); }
 .quantity-control input { min-width: 0; border: 0; text-align: center; font-size: 17px; font-weight: 750; color: var(--ink); background: transparent; }
 .quantity-control input:focus { outline: 0; }
+.wood-group { margin-top: 4px; }
 .field-error { min-height: 17px; margin: 5px 0 0; color: var(--error); font-size: 12px; }
 
 .convert-button { width: 100%; height: 54px; margin-top: 12px; padding: 0 8px 0 18px; display: flex; align-items: center; justify-content: space-between; border: 0; border-radius: 6px; background: var(--forest); color: var(--on-forest); font-weight: 800; box-shadow: 0 6px 0 var(--forest-shadow); transition: .16s ease; }

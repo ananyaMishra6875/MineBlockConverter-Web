@@ -40,14 +40,17 @@ public class RecipeRepository {
             String logs = wood.name() + " " + wood.source();
             book.family(wood.name())
                     .block(logs)
+                    .woodItem(wood.name(), "Logs", logs)
                     .block(wood.name() + " Planks", 4, of(logs, 1));
             addWoodItems(book, wood.name(), wood.boat());
         }
 
         // Bamboo: 9 bamboo make a block of bamboo, which makes only 2 planks. Its boat is a raft.
+        // A block of bamboo plays the part of a log, so bamboo itself can't be picked.
         book.family("Bamboo")
-                .block("Bamboo")
+                .ingredient("Bamboo")
                 .block("Blocks of Bamboo", 1, of("Bamboo", 9))
+                .woodItem("Bamboo", "Logs", "Blocks of Bamboo")
                 .block("Bamboo Planks", 2, of("Blocks of Bamboo", 1));
         addWoodItems(book, "Bamboo", "Rafts");
 
@@ -82,21 +85,33 @@ public class RecipeRepository {
                 .item("Banners", 1, of("Wool", 6), of("Sticks", 1));
     }
 
-    /** The items every wood type has, made from its own planks, e.g. "Spruce Stairs". */
+    /**
+     * The items every wood type has, made from its own planks, e.g. "Spruce Stairs".
+     * Each is also recorded as a wood item, so the page can offer it in the wood-type picker.
+     */
     private static void addWoodItems(RecipeBook book, String wood, String boat) {
         String planks = wood + " Planks";
-        book.item(wood + " Stairs", 4, of(planks, 6))
-                .item(wood + " Slabs", 6, of(planks, 3))
-                .item(wood + " Trapdoors", 2, of(planks, 6))
-                .item(wood + " Doors", 3, of(planks, 6))
-                .item(wood + " Gates", 1, of(planks, 2), of("Sticks", 4))
-                .item(wood + " Fence Posts", 3, of(planks, 4), of("Sticks", 2))
-                .item(wood + " Signs", 3, of(planks, 6), of("Sticks", 1))
-                .item(wood + " Buttons", 1, of(planks, 1))
-                .item(wood + " Pressure Plates", 1, of(planks, 2));
+        book.woodItem(wood, "Planks", planks);
+        woodItem(book, wood, "Stairs", 4, of(planks, 6));
+        woodItem(book, wood, "Slabs", 6, of(planks, 3));
+        woodItem(book, wood, "Trapdoors", 2, of(planks, 6));
+        woodItem(book, wood, "Doors", 3, of(planks, 6));
+        woodItem(book, wood, "Gates", 1, of(planks, 2), of("Sticks", 4));
+        woodItem(book, wood, "Fence Posts", 3, of(planks, 4), of("Sticks", 2));
+        woodItem(book, wood, "Signs", 3, of(planks, 6), of("Sticks", 1));
+        woodItem(book, wood, "Buttons", 1, of(planks, 1));
+        woodItem(book, wood, "Pressure Plates", 1, of(planks, 2));
         if (boat != null) {
-            book.item(wood + " " + boat, 1, of(planks, 5));
+            // Listed as "Boats" in the picker even when it's a raft
+            book.item(wood + " " + boat, 1, of(planks, 5))
+                    .woodItem(wood, "Boats", wood + " " + boat);
         }
+    }
+
+    // e.g. ("Spruce", "Stairs", ...) adds "Spruce Stairs" and records it as Spruce's Stairs
+    private static void woodItem(RecipeBook book, String wood, String kind, int output, Ingredient... inputs) {
+        String name = wood + " " + kind;
+        book.item(name, output, inputs).woodItem(wood, kind, name);
     }
 
     private static Ingredient of(String item, int amount) {

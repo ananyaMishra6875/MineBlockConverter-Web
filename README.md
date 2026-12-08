@@ -11,9 +11,11 @@ Build tutorials often open with a materials page: *"236 oak stairs, 36 birch gat
 - **Works back through every recipe step.** Banners need sticks, sticks need planks, planks need logs. The app follows the chain all the way to what you gather.
 - **Recipes with more than one ingredient.** For example, a bed takes 3 wool + 3 planks, and a fence takes planks + sticks.
 - **A shopping list for a whole build.** Add items, edit quantities in place, and get combined totals.
-- **Leftovers are shared across the list.** Totals are worked out for the whole list at once, so spare planks from one item count toward the next. For example, 4 stairs + 1 banner needs 2 logs together, not 3, and the list tells you what combining saved.
+- **Leftovers are shared across the list.** Totals are worked out for the whole list at once, so spare planks from one item count toward the next. For example, 4 oak stairs + 2 oak buttons need 2 oak logs together, not 3, and the list tells you what combining saved.
 - **Stack counts** next to every total, e.g. `300 planks (4 stacks + 44)`.
-- **28 items in four families:** wood, stone, cobblestone and wool. This includes building blocks like planks and logs.
+- **Every wood type:** oak, spruce, birch, jungle, acacia, dark oak, mangrove, cherry and pale oak, plus crimson and warped (which grow as stems and have no boats) and bamboo (a block of bamboo makes only 2 planks, and its boat is a raft). Pick an item, then its wood type, and totals are kept separate for each wood.
+- **Any-wood items:** sticks, chests and beds can use planks of any wood, so they're counted as `planks (any wood)`.
+- **158 items** across wood, stone, cobblestone and wool, including building blocks like planks and logs.
 - **Copy the list** as plain text to paste into chat or notes.
 - **Saved between visits:** your list stays in the browser.
 - **Dark mode:** light theme is enabled by default and the theme is remembered across visits.
@@ -21,11 +23,12 @@ Build tutorials often open with a materials page: *"236 oak stairs, 36 birch gat
 ### Example
 
 ```
-Stairs        ×24   →  36 planks · 9 logs
+Oak Stairs    ×24   →  36 oak planks · 9 oak logs
 Stone Stairs  ×8    →  12 stone · 12 cobblestone
-Beds          ×2    →  6 wool · 6 planks · 2 logs
-───────────────────────────────────────────────
-Total: 42 planks · 12 stone · 6 wool · 11 logs · 12 cobblestone
+Beds          ×2    →  6 wool · 6 planks (any wood) · 2 logs (any wood)
+──────────────────────────────────────────────────────────────────────
+Total: 36 oak planks · 12 stone · 6 wool · 6 planks (any wood) · 9 oak logs
+       · 12 cobblestone · 2 logs (any wood)
 ```
 
 The shopping list in the app, with trapdoors, gates and stairs combined into one total:
@@ -34,7 +37,7 @@ The shopping list in the app, with trapdoors, gates and stairs combined into one
 
 ## How it works
 
-Recipes form a small dependency graph. Items (Stairs, Beds) are made from materials (Planks, Wool), and those can be made from other materials (Logs). Things with no recipe, like logs, cobblestone and wool, are gathered directly.
+Recipes form a small dependency graph. Items (Oak Stairs, Beds) are made from materials (Oak Planks, Wool), and those can be made from other materials (Oak Logs). Things with no recipe, like logs, cobblestone and wool, are gathered directly.
 
 To work out a list, the server:
 
@@ -45,10 +48,12 @@ To work out a list, the server:
 New recipes are data. Adding a family means adding lines to [`RecipeRepository`](src/main/java/com/ananya/mineblockconverter/model/RecipeRepository.java):
 
 ```java
-.block("Planks", 4, of("Logs", 1))                  // 1 log → 4 planks
+.ingredient("Planks", 4, of("Logs", 1))             // 1 log → 4 planks (any wood)
 .ingredient("Sticks", 4, of("Planks", 2))           // 2 planks → 4 sticks
 .item("Beds", 1, of("Wool", 3), of("Planks", 3))    // 3 wool + 3 planks → 1 bed
 ```
+
+Wood types are generated: each one is a line like `new Wood("Crimson", "Stems", null)` (what it's gathered as, and its boat, if any), and every type gets the same stairs, slabs, doors, fences and so on.
 
 ## Tech stack
 
@@ -77,9 +82,10 @@ Run the tests with `./mvnw test` (or `mvnw.cmd test`).
 | Method | Endpoint | What it does |
 |---|---|---|
 | `GET` | `/materials` | Lists the items you can pick, in dropdown order |
-| `GET` | `/materials/groups` | The same items, grouped by family (Wood, Stone, ...) |
+| `GET` | `/materials/groups` | The same items, grouped by family (Oak, Spruce, ..., Stone, ...) |
+| `GET` | `/materials/woods` | Each wood type and what its items are called, e.g. Crimson's logs are `Crimson Stems` |
 | `GET` | `/convert?material=Beds&quantity=2` | Works out one item |
-| `POST` | `/convert/batch` | Works out a whole list. Body: `{"Stairs": 24, "Beds": 2}` |
+| `POST` | `/convert/batch` | Works out a whole list. Body: `{"Oak Stairs": 24, "Beds": 2}` |
 
 ## Project structure
 
@@ -102,5 +108,5 @@ src/main/resources/static/
 - [x] Recipes with more than one ingredient (beds, banners, fences, signs)
 - [x] Building blocks like planks and logs can be picked directly
 - [x] Group the item dropdown by family
-- [ ] Wood types (oak, spruce, dark oak, …) with totals for each type
+- [x] Wood types (oak, spruce, dark oak, …) with totals for each type
 - [ ] Saved, named lists you can reopen

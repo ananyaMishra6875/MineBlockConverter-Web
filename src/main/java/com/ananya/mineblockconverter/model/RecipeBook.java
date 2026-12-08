@@ -1,6 +1,7 @@
 package com.ananya.mineblockconverter.model;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -29,6 +30,8 @@ public class RecipeBook {
     // Dropdown families in order, each with the names picked from it.
     private final Map<String, List<String>> families = new LinkedHashMap<>();
     private String currentFamily = "Other";
+    // Wood type -> (kind of item -> its name in that wood), e.g. "Bamboo" -> ("Boats" -> "Bamboo Rafts")
+    private final Map<String, Map<String, String>> woods = new LinkedHashMap<>();
 
     /** Starts a family: everything added after this, until the next family, belongs to it. */
     public RecipeBook family(String name) {
@@ -74,6 +77,26 @@ public class RecipeBook {
         checkNew(name);
         materials.add(name);
         return this;
+    }
+
+    /**
+     * Records that in a wood type, a kind of wood item has this name,
+     * e.g. ("Crimson", "Logs", "Crimson Stems"). The name must already be in the book and pickable.
+     */
+    public RecipeBook woodItem(String wood, String kind, String name) {
+        if (!selectable.contains(name)) {
+            throw new IllegalStateException(name + " must be added before it's listed as a wood item.");
+        }
+        woods.computeIfAbsent(wood, type -> new LinkedHashMap<>()).put(kind, name);
+        return this;
+    }
+
+    /** Every wood type, in order, with the name of each item it has. */
+    public List<WoodType> woodTypes() {
+        return woods.entrySet().stream()
+                .map(wood -> new WoodType(wood.getKey(),
+                        Collections.unmodifiableMap(new LinkedHashMap<>(wood.getValue()))))
+                .toList();
     }
 
     /** The recipe for something, or null if it's gathered directly. */

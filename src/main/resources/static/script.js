@@ -5,6 +5,12 @@ const convertButton = document.getElementById("convertButton");
 const emptyState = document.getElementById("emptyState");
 const resultsContent = document.getElementById("resultsContent");
 const errorBanner = document.getElementById("errorBanner");
+const woodGroup = document.getElementById("woodGroup");
+const woodSelect = document.getElementById("woodSelect");
+
+// From the server: each wood type and what its items are called,
+// e.g. {name: "Crimson", items: {Logs: "Crimson Stems", Stairs: "Crimson Stairs", ...}}.
+let woodTypes = [];
 
 // Every material the app works out (planks, logs, sticks, stone, cobblestone, wool) stacks to 64.
 const STACK_SIZE = 64;
@@ -20,13 +26,28 @@ const ICON_CLASSES = {
 };
 
 function iconClass(materialName) {
-    return ICON_CLASSES[materialName] ?? "plank-icon";
+    if (ICON_CLASSES[materialName]) return ICON_CLASSES[materialName];
+    // "Spruce Logs", "Crimson Stems" and "Blocks of Bamboo" look like logs; other wood like planks.
+    return /Logs$|Stems$|^Blocks of/.test(materialName) ? "log-icon" : "plank-icon";
 }
 
-// "Planks", 3 -> "planks"; "Logs", 1 -> "log". Wool, Stone and Cobblestone don't change.
+// Plain "Planks" and "Logs" are the ones sticks, chests and beds use: any type of wood will do.
+const ANY_WOOD = ["Planks", "Logs"];
+
+// "Logs" -> "Logs (any wood)"; "Oak Logs" stays the same.
+function displayName(item) {
+    return ANY_WOOD.includes(item) ? `${item} (any wood)` : item;
+}
+
+// "Oak Planks", 3 -> "oak planks"; "Oak Logs", 1 -> "oak log"; "Blocks of Bamboo", 1 -> "block of bamboo";
+// "Logs", 2 -> "logs (any wood)". Wool, Stone and Cobblestone don't change.
 function unitName(item, count) {
-    const name = item.toLowerCase();
-    return count === 1 && name.endsWith("s") ? name.slice(0, -1) : name;
+    let name = item.toLowerCase();
+    if (count === 1) {
+        if (name.startsWith("blocks of ")) name = name.replace("blocks of ", "block of ");
+        else if (name.endsWith("s")) name = name.slice(0, -1);
+    }
+    return ANY_WOOD.includes(item) ? `${name} (any wood)` : name;
 }
 
 // "Planks", 3 -> "3 planks"; "Logs", 1 -> "1 log"
@@ -48,25 +69,39 @@ function formatStacks(count) {
     return leftover ? `${stackText} + ${leftover}` : stackText;
 }
 
-// Fills the dropdown, one group per family (Wood, Stone, ...).
+// Every kind of wood item, e.g. ["Logs", "Planks", "Stairs", ..., "Boats"], in the order Oak lists them.
+function woodKinds() {
+    return [...new Set(woodTypes.flatMap(wood => Object.keys(wood.items)))];
+}
+
+function dropdownGroup(label, values) {
+    const optgroup = document.createElement("optgroup");
+    optgroup.label = label;
+    values.forEach(value => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = value;
+        optgroup.appendChild(option);
+    });
+    return optgroup;
+}
+
+// Fills the dropdown: one "Wood" group with each kind of wood item once (the wood type is
+// picked separately), then the other families (Any wood, Stone, ...).
 // Returns every material name, or null if they couldn't be loaded.
 async function loadMaterials() {
     try {
-        const response = await fetch("/materials/groups");
-        if (!response.ok) throw new Error("Could not load crafting items.");
+        const [groupsResponse, woodsResponse] = await Promise.all([
+            fetch("/materials/groups"), fetch("/materials/woods")]);
+        if (!groupsResponse.ok || !woodsResponse.ok) throw new Error("Could not load crafting items.");
 
-        const groups = await response.json();
-        groups.forEach(group => {
-            const optgroup = document.createElement("optgroup");
-            optgroup.label = group.family;
-            group.items.forEach(material => {
-                const option = document.createElement("option");
-                option.value = material;
-                option.textContent = material;
-                optgroup.appendChild(option);
-            });
-            materialSelect.appendChild(optgroup);
-        });
+        const groups = await groupsResponse.json();
+        woodTypes = await woodsResponse.json();
+
+        const woodNames = woodTypes.map(wood => wood.name);
+        materialSelect.appendChild(dropdownGroup("Wood", woodKinds()));
+        groups.filter(group => !woodNames.includes(group.family))
+            .forEach(group => materialSelect.appendChild(dropdownGroup(group.family, group.items)));
         return groups.flatMap(group => group.items);
     } catch (error) {
         showError(error.message);
@@ -94,7 +129,7 @@ async function convert(event) {
     event?.preventDefault();
     clearValidation();
 
-    const material = materialSelect.value;
+    const material = selectedMaterial();
     const quantity = Number(quantityInput.value);
 
     if (!material) {
@@ -153,7 +188,7 @@ function resourceCard(need) {
 
     const label = document.createElement("div");
     const name = document.createElement("p");
-    name.textContent = need.item;
+    name.textContent = displayName(need.item);
     const stacks = document.createElement("span");
     stacks.textContent = formatStacks(need.count) || "Total required";
     label.append(name, stacks);
@@ -171,6 +206,7 @@ document.getElementById("decreaseButton").addEventListener("click", () => setQua
 
 document.getElementById("resetButton").addEventListener("click", () => {
     materialSelect.value = "";
+    updateWoodPicker();
     quantityInput.value = "1";
     clearValidation();
     emptyState.hidden = false;
@@ -185,7 +221,40 @@ quantityInput.addEventListener("input", () => {
 
 materialSelect.addEventListener("change", () => {
     document.getElementById("materialError").textContent = "";
+    updateWoodPicker();
 });
+
+// The wood types that have this kind of item, e.g. "Boats" leaves out Crimson and Warped.
+function woodsWith(kind) {
+    return woodTypes.filter(wood => kind in wood.items);
+}
+
+// Shows the Wood type picker when a wood item is chosen, offering only the woods that have it.
+// Keeps the wood already picked if it has this item too.
+function updateWoodPicker() {
+    const kind = materialSelect.value;
+    const woods = woodsWith(kind);
+    woodGroup.hidden = woods.length === 0;
+    if (woods.length === 0) return;
+
+    const previous = woodSelect.value;
+    woodSelect.replaceChildren(...woods.map(wood => {
+        const option = document.createElement("option");
+        option.value = wood.name;
+        const name = wood.items[kind];
+        // Point out names that aren't just "<wood> <item>", e.g. "Crimson (Crimson Stems)"
+        option.textContent = name === `${wood.name} ${kind}` ? wood.name : `${wood.name} (${name})`;
+        return option;
+    }));
+    woodSelect.value = woods.some(wood => wood.name === previous) ? previous : woods[0].name;
+}
+
+// The full name of what's picked, e.g. "Dark Oak Stairs", "Chests", or "" if nothing is.
+function selectedMaterial() {
+    const kind = materialSelect.value;
+    const wood = woodsWith(kind).find(type => type.name === woodSelect.value);
+    return wood ? wood.items[kind] : kind;
+}
 
 /* ---------- Shopping list ---------- */
 
@@ -260,7 +329,7 @@ function loadSavedList(knownMaterials) {
 function addToList() {
     clearValidation();
 
-    const material = materialSelect.value;
+    const material = selectedMaterial();
     const quantity = Number(quantityInput.value);
 
     if (!material) {
