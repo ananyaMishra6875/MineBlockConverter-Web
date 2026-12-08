@@ -225,6 +225,14 @@ function saveList() {
     }
 }
 
+// Before wood types, wood items had no type in their name. Lists saved then are read as oak.
+const OLD_WOOD_NAMES = ["Logs", "Planks", "Stairs", "Slabs", "Trapdoors", "Doors", "Gates",
+    "Fence Posts", "Signs", "Buttons", "Pressure Plates", "Boats"];
+
+function currentName(material) {
+    return OLD_WOOD_NAMES.includes(material) ? `Oak ${material}` : material;
+}
+
 // Reads the saved list, skipping anything malformed or no longer a known material.
 // knownMaterials is null if the material list failed to load; then nothing is filtered by name.
 function loadSavedList(knownMaterials) {
@@ -238,9 +246,9 @@ function loadSavedList(knownMaterials) {
 
     const entries = [];
     saved.forEach(item => {
-        const material = item?.material;
-        const quantity = item?.quantity;
-        if (typeof material !== "string") return;
+        if (typeof item?.material !== "string") return;
+        const material = currentName(item.material);
+        const quantity = item.quantity;
         if (knownMaterials && !knownMaterials.includes(material)) return;
         if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) return;
         if (entries.some(entry => entry.material === material)) return;

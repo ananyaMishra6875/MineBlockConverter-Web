@@ -30,11 +30,43 @@ class ConverterServiceTests {
 
     @Test
     void calculatesStairsAndLogs() {
-        ConversionResult result = service.convert("Stairs", 5);
+        ConversionResult result = service.convert("Oak Stairs", 5);
 
-        assertEquals(needs("Planks", 12, "Logs", 3), result.needs());
+        assertEquals(needs("Oak Planks", 12, "Oak Logs", 3), result.needs());
         assertEquals(4, result.recipeOutput());
-        assertEquals(List.of(new Ingredient("Planks", 6)), result.recipeInputs());
+        assertEquals(List.of(new Ingredient("Oak Planks", 6)), result.recipeInputs());
+    }
+
+    @Test
+    void everyWoodTypeHasItsOwnFamily() {
+        assertEquals(needs("Dark Oak Planks", 12, "Dark Oak Logs", 3),
+                service.convert("Dark Oak Stairs", 5).needs());
+        assertEquals(needs("Cherry Planks", 5, "Cherry Logs", 2),
+                service.convert("Cherry Boats", 1).needs());
+    }
+
+    @Test
+    void netherWoodComesFromStemsAndHasNoBoats() {
+        assertEquals(needs("Crimson Planks", 12, "Crimson Stems", 3),
+                service.convert("Crimson Stairs", 5).needs());
+        assertFalse(service.getMaterialNames().contains("Crimson Boats"));
+        assertFalse(service.getMaterialNames().contains("Warped Boats"));
+    }
+
+    @Test
+    void bambooWorksBackToBambooAndHasRafts() {
+        // 4 stairs need 6 planks. A block of bamboo makes only 2 planks, so that's 3 blocks,
+        // and each block takes 9 bamboo.
+        assertEquals(needs("Bamboo Planks", 6, "Blocks of Bamboo", 3, "Bamboo", 27),
+                service.convert("Bamboo Stairs", 4).needs());
+        assertEquals(needs("Bamboo Planks", 5, "Blocks of Bamboo", 3, "Bamboo", 27),
+                service.convert("Bamboo Rafts", 1).needs());
+        assertFalse(service.getMaterialNames().contains("Bamboo Boats"));
+    }
+
+    @Test
+    void chestsUsePlanksOfAnyWood() {
+        assertEquals(needs("Planks", 16, "Logs", 4), service.convert("Chests", 2).needs());
     }
 
     @Test
@@ -87,55 +119,73 @@ class ConverterServiceTests {
 
     @Test
     void fencesGatesAndSignsNeedSticksToo() {
-        // The planks count includes the planks turned into sticks (2 planks make 4 sticks).
-        // Fence Posts ×3: 4 planks + 2 sticks (1 stick craft = 2 more planks) = 6 planks
-        assertEquals(needs("Planks", 6, "Sticks", 2, "Logs", 2), service.convert("Fence Posts", 3).needs());
-        // Gates ×1: 2 planks + 4 sticks (1 stick craft = 2 more planks) = 4 planks
-        assertEquals(needs("Planks", 4, "Sticks", 4, "Logs", 1), service.convert("Gates", 1).needs());
-        // Signs ×3: 6 planks + 1 stick (1 stick craft = 2 more planks) = 8 planks
-        assertEquals(needs("Planks", 8, "Sticks", 1, "Logs", 2), service.convert("Signs", 3).needs());
+        // Sticks can be made from any wood, so their planks are counted as "any wood"
+        // Planks and Logs (2 planks make 4 sticks), apart from the oak the item itself uses.
+        // Fence Posts ×3: 4 oak planks + 2 sticks
+        assertEquals(needs("Oak Planks", 4, "Sticks", 2, "Oak Logs", 1, "Planks", 2, "Logs", 1),
+                service.convert("Oak Fence Posts", 3).needs());
+        // Gates ×1: 2 oak planks + 4 sticks
+        assertEquals(needs("Oak Planks", 2, "Sticks", 4, "Oak Logs", 1, "Planks", 2, "Logs", 1),
+                service.convert("Oak Gates", 1).needs());
+        // Signs ×3: 6 oak planks + 1 stick
+        assertEquals(needs("Oak Planks", 6, "Sticks", 1, "Oak Logs", 2, "Planks", 2, "Logs", 1),
+                service.convert("Oak Signs", 3).needs());
     }
 
     @Test
     void listTotalsShareLeftoversBetweenItems() {
         Map<String, Integer> list = new LinkedHashMap<>();
-        list.put("Stairs", 4);   // 6 planks: 2 logs on its own
-        list.put("Banners", 1);  // 2 planks for the stick: 1 log on its own
+        list.put("Oak Stairs", 4);   // 6 planks: 2 logs on its own
+        list.put("Oak Buttons", 2);  // 2 planks: 1 log on its own
 
         BatchResult result = service.convertBatch(list);
 
         assertEquals(2, result.items().size());
         // Together it's 8 planks, which is 2 logs, not 3
-        // (Planks come first because Stairs, first on the list, use them directly.)
-        assertEquals(needs("Planks", 8, "Wool", 6, "Sticks", 1, "Logs", 2), result.totals());
+        assertEquals(needs("Oak Planks", 8, "Oak Logs", 2), result.totals());
+    }
+
+    @Test
+    void listTotalsKeepWoodTypesApart() {
+        Map<String, Integer> list = new LinkedHashMap<>();
+        list.put("Oak Stairs", 4);     // 6 oak planks
+        list.put("Spruce Stairs", 4);  // 6 spruce planks
+        list.put("Chests", 1);         // 8 planks of any wood
+
+        BatchResult result = service.convertBatch(list);
+
+        assertEquals(needs("Oak Planks", 6, "Spruce Planks", 6, "Planks", 8,
+                "Oak Logs", 2, "Spruce Logs", 2, "Logs", 2), result.totals());
     }
 
     @Test
     void listTotalsKeepFamiliesApart() {
         Map<String, Integer> list = new LinkedHashMap<>();
-        list.put("Stairs", 24);
+        list.put("Oak Stairs", 24);
         list.put("Stone Stairs", 8);
         list.put("Carpets", 30);
 
         BatchResult result = service.convertBatch(list);
 
-        assertEquals(needs("Planks", 36, "Stone", 12, "Wool", 20, "Logs", 9, "Cobblestone", 12),
+        assertEquals(needs("Oak Planks", 36, "Stone", 12, "Wool", 20, "Oak Logs", 9, "Cobblestone", 12),
                 result.totals());
     }
 
     @Test
-    void buildingBlocksCanBePickedButSticksCant() {
+    void buildingBlocksCanBePickedButSticksAndAnyWoodCant() {
         assertTrue(service.getMaterialNames().containsAll(
-                List.of("Logs", "Planks", "Stone", "Cobblestone", "Wool")));
-        assertFalse(service.getMaterialNames().contains("Sticks"));
-        assertThrows(IllegalArgumentException.class, () -> service.convert("Sticks", 4));
+                List.of("Oak Logs", "Oak Planks", "Stone", "Cobblestone", "Wool")));
+        for (String hidden : List.of("Sticks", "Planks", "Logs")) {
+            assertFalse(service.getMaterialNames().contains(hidden));
+            assertThrows(IllegalArgumentException.class, () -> service.convert(hidden, 4));
+        }
     }
 
     @Test
     void dropdownStartsEachFamilyWithItsBlocks() {
         List<String> names = service.getMaterialNames();
 
-        assertEquals(List.of("Logs", "Planks", "Stairs"), names.subList(0, 3));
+        assertEquals(List.of("Oak Logs", "Oak Planks", "Oak Stairs"), names.subList(0, 3));
         assertEquals(names.indexOf("Stone Stairs") - 1, names.indexOf("Stone"));
     }
 
@@ -143,9 +193,12 @@ class ConverterServiceTests {
     void dropdownIsGroupedByFamily() {
         List<MaterialGroup> groups = service.getMaterialGroups();
 
-        assertEquals(List.of("Wood", "Stone", "Cobblestone", "Wool"),
+        assertEquals(List.of("Oak", "Spruce", "Birch", "Jungle", "Acacia", "Dark Oak", "Mangrove",
+                        "Cherry", "Pale Oak", "Crimson", "Warped", "Bamboo", "Any wood",
+                        "Stone", "Cobblestone", "Wool"),
                 groups.stream().map(MaterialGroup::family).toList());
-        assertEquals(List.of("Wool", "Carpets", "Beds", "Banners"), groups.get(3).items());
+        assertEquals(List.of("Wool", "Carpets", "Beds", "Banners"), groups.getLast().items());
+        assertEquals(List.of("Chests"), groups.get(12).items());
         // The groups hold the same names, in the same order, as the plain list
         assertEquals(service.getMaterialNames(),
                 groups.stream().flatMap(group -> group.items().stream()).toList());
@@ -153,18 +206,18 @@ class ConverterServiceTests {
 
     @Test
     void craftedBlockListsItselfAndWhatItsMadeFrom() {
-        ConversionResult result = service.convert("Planks", 20);
+        ConversionResult result = service.convert("Oak Planks", 20);
 
-        assertEquals(needs("Planks", 20, "Logs", 5), result.needs());
-        assertEquals(List.of(new Ingredient("Logs", 1)), result.recipeInputs());
+        assertEquals(needs("Oak Planks", 20, "Oak Logs", 5), result.needs());
+        assertEquals(List.of(new Ingredient("Oak Logs", 1)), result.recipeInputs());
         assertEquals(4, result.recipeOutput());
     }
 
     @Test
     void gatheredBlockHasNoRecipe() {
-        ConversionResult result = service.convert("Logs", 64);
+        ConversionResult result = service.convert("Oak Logs", 64);
 
-        assertEquals(needs("Logs", 64), result.needs());
+        assertEquals(needs("Oak Logs", 64), result.needs());
         assertEquals(List.of(), result.recipeInputs());
         assertEquals(0, result.recipeOutput());
     }
@@ -172,14 +225,14 @@ class ConverterServiceTests {
     @Test
     void pickedBlocksAddToWhatItemsNeed() {
         Map<String, Integer> list = new LinkedHashMap<>();
-        list.put("Planks", 10);  // to place
-        list.put("Stairs", 4);   // 6 more planks to craft
-        list.put("Logs", 8);     // to place, on top of the logs for the planks
+        list.put("Oak Planks", 10);  // to place
+        list.put("Oak Stairs", 4);   // 6 more planks to craft
+        list.put("Oak Logs", 8);     // to place, on top of the logs for the planks
 
         BatchResult result = service.convertBatch(list);
 
         // 16 planks is 4 logs, plus the 8 picked = 12 logs
-        assertEquals(needs("Planks", 16, "Logs", 12), result.totals());
+        assertEquals(needs("Oak Planks", 16, "Oak Logs", 12), result.totals());
     }
 
     @Test
@@ -191,9 +244,9 @@ class ConverterServiceTests {
     @Test
     void rejectsInvalidQuantity() {
         assertThrows(IllegalArgumentException.class,
-                () -> service.convert("Slabs", 0));
+                () -> service.convert("Oak Slabs", 0));
         assertThrows(IllegalArgumentException.class,
-                () -> service.convert("Slabs", 1_000_001));
+                () -> service.convert("Oak Slabs", 1_000_001));
     }
 
     @Test
@@ -201,7 +254,7 @@ class ConverterServiceTests {
         assertThrows(IllegalArgumentException.class, () -> service.convertBatch(Map.of()));
 
         Map<String, Integer> missingQuantity = new LinkedHashMap<>();
-        missingQuantity.put("Stairs", null);
+        missingQuantity.put("Oak Stairs", null);
         assertThrows(IllegalArgumentException.class, () -> service.convertBatch(missingQuantity));
     }
 }

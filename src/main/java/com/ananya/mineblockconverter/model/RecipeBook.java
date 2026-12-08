@@ -17,10 +17,10 @@ import java.util.Set;
  *   <li><b>Building blocks</b>, like Planks or Logs. They can be picked too, because builds
  *       use them directly. They also show up in "needs" and totals, since other items are
  *       made from them. Some are crafted (Planks from Logs), some gathered (Logs).</li>
- *   <li><b>Ingredients</b> you never place, like Sticks. They can't be picked, but they show up
- *       in "needs" and totals.</li>
+ *   <li><b>Ingredients</b> you never place or can't pick, like Sticks, or the "any wood" Planks
+ *       and Logs that sticks and chests are made from. They show up in "needs" and totals.</li>
  * </ul>
- * Anything without a recipe (Logs, Cobblestone, Wool) is gathered directly.
+ * Anything without a recipe (Oak Logs, Cobblestone, Wool) is gathered directly.
  */
 public class RecipeBook {
     private final Map<String, Recipe> recipes = new HashMap<>();
@@ -65,6 +65,13 @@ public class RecipeBook {
     /** An ingredient you can't pick, e.g. Sticks. */
     public RecipeBook ingredient(String name, int output, Ingredient... inputs) {
         addRecipe(name, output, inputs);
+        materials.add(name);
+        return this;
+    }
+
+    /** An ingredient you can't pick that is gathered directly, e.g. Logs of any wood. */
+    public RecipeBook ingredient(String name) {
+        checkNew(name);
         materials.add(name);
         return this;
     }
