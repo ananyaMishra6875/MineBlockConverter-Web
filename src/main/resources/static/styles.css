@@ -198,8 +198,11 @@ select:focus, input:focus { outline: 3px solid var(--focus-ring); border-color: 
 .resource-card > div:nth-child(2) span { color: var(--muted); font-size: 12px; }
 .resource-card strong { font-family: "Minecraft", sans-serif; font-size: 32px; color: var(--forest); }
 .resource-icon { width: 64px; height: 64px; border: 1px solid var(--icon-border); }
-.plank-icon { background: repeating-linear-gradient(0deg, #b78e56 0 14px, #9d7546 14px 16px); box-shadow: inset -8px -8px 0 rgba(91,59,28,.12); }
-.log-icon { background: radial-gradient(circle at 50% 50%, #a27a4d 0 9px, #5f442b 10px 13px, #94714a 14px 100%); box-shadow: inset -8px -8px 0 rgba(52,35,23,.16); }
+/* Planks and logs take their colours from variables, so each wood type can set its own (see the wood-* classes below).
+   These defaults are the "any wood" browns. */
+.plank-icon, .log-icon { --plank: #b78e56; --plank-seam: #9d7546; --log-core: #a27a4d; --log-ring: #5f442b; --bark: #94714a; }
+.plank-icon { background: repeating-linear-gradient(0deg, var(--plank) 0 14px, var(--plank-seam) 14px 16px); box-shadow: inset -8px -8px 0 rgba(91,59,28,.12); }
+.log-icon { background: radial-gradient(circle at 50% 50%, var(--log-core) 0 9px, var(--log-ring) 10px 13px, var(--bark) 14px 100%); box-shadow: inset -8px -8px 0 rgba(52,35,23,.16); }
 .recipe-details { display: flex; justify-content: space-between; margin-top: 16px; padding: 13px 2px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 .recipe-details strong { color: var(--ink); }
 .error-banner { position: absolute; left: 32px; right: 32px; bottom: 20px; margin: 0; padding: 12px 14px; border: 1px solid var(--error-border); border-radius: 5px; background: var(--error-bg); color: var(--error); font-size: 13px; }
@@ -235,8 +238,22 @@ select:focus, input:focus { outline: 3px solid var(--focus-ring); border-color: 
 .total-pill { display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border: 1px solid var(--line); background: var(--surface-soft); color: var(--muted); font-size: 13px; }
 .total-pill strong { font-family: "Minecraft", sans-serif; font-size: 20px; color: var(--forest); }
 .mini-icon { width: 30px; height: 30px; border: 1px solid var(--icon-border); }
-.mini-icon.plank-icon { background: repeating-linear-gradient(0deg, #b78e56 0 6px, #9d7546 6px 7px); }
-.mini-icon.log-icon { background: radial-gradient(circle at 50% 50%, #a27a4d 0 4px, #5f442b 5px 6px, #94714a 7px 100%); }
+.mini-icon.plank-icon { background: repeating-linear-gradient(0deg, var(--plank) 0 6px, var(--plank-seam) 6px 7px); }
+.mini-icon.log-icon { background: radial-gradient(circle at 50% 50%, var(--log-core) 0 4px, var(--log-ring) 5px 6px, var(--bark) 7px 100%); }
+/* Wood types: plank colour, the line between planks, and the bark around a log's cut end.
+   These come after the defaults above so they win. */
+.wood-oak      { --plank: #b8945f; --plank-seam: #9c7a48; --log-core: #b8945f; --log-ring: #9c7a48; --bark: #6d5434; }
+.wood-spruce   { --plank: #7a5a37; --plank-seam: #634829; --log-core: #7a5a37; --log-ring: #634829; --bark: #3b2a1a; }
+.wood-birch    { --plank: #d7c185; --plank-seam: #bfa86c; --log-core: #d7c185; --log-ring: #bfa86c; --bark: #e3e0d4; }
+.wood-jungle   { --plank: #b0805a; --plank-seam: #956645; --log-core: #b0805a; --log-ring: #956645; --bark: #5a4a22; }
+.wood-acacia   { --plank: #ad5d32; --plank-seam: #93492a; --log-core: #ad5d32; --log-ring: #93492a; --bark: #6a6158; }
+.wood-dark-oak { --plank: #4f3218; --plank-seam: #3e2610; --log-core: #4f3218; --log-ring: #3e2610; --bark: #2e2212; }
+.wood-mangrove { --plank: #773631; --plank-seam: #5f2a26; --log-core: #773631; --log-ring: #5f2a26; --bark: #4f3f2a; }
+.wood-cherry   { --plank: #e3b3ad; --plank-seam: #c9958f; --log-core: #e3b3ad; --log-ring: #c9958f; --bark: #3c2430; }
+.wood-pale-oak { --plank: #e8dedb; --plank-seam: #d2c6c2; --log-core: #e8dedb; --log-ring: #d2c6c2; --bark: #5a524e; }
+.wood-crimson  { --plank: #6b344b; --plank-seam: #55283b; --log-core: #6b344b; --log-ring: #55283b; --bark: #5c1a1e; }
+.wood-warped   { --plank: #2b6963; --plank-seam: #22524d; --log-core: #2b6963; --log-ring: #22524d; --bark: #403a52; }
+.wood-bamboo   { --plank: #c9b55a; --plank-seam: #a99640; --log-core: #c9b55a; --log-ring: #a99640; --bark: #7f9a3a; }
 /* Stone: smooth grey with a faint seam; cobblestone: lumpy grey blotches */
 .stone-icon { background: linear-gradient(180deg, #9a9a9a 0 48%, #868686 48% 52%, #9a9a9a 52% 100%); box-shadow: inset -8px -8px 0 rgba(40,40,40,.14); }
 .cobblestone-icon { background: radial-gradient(circle at 25% 30%, #a3a3a3 0 18%, transparent 19%), radial-gradient(circle at 72% 28%, #8c8c8c 0 16%, transparent 17%), radial-gradient(circle at 40% 72%, #959595 0 20%, transparent 21%), radial-gradient(circle at 80% 75%, #a8a8a8 0 14%, transparent 15%), #6f6f6f; box-shadow: inset -8px -8px 0 rgba(30,30,30,.16); }
@@ -244,6 +261,8 @@ select:focus, input:focus { outline: 3px solid var(--focus-ring); border-color: 
 .wool-icon { background: repeating-linear-gradient(45deg, #ecebe6 0 3px, #dddbd3 3px 5px), #ecebe6; box-shadow: inset -8px -8px 0 rgba(90,85,70,.12); }
 /* Sticks: a thin diagonal brown stick on a light background */
 .stick-icon { background: linear-gradient(135deg, transparent 0 42%, #8a6339 42% 58%, transparent 58% 100%), var(--surface-soft); box-shadow: inset -8px -8px 0 rgba(91,59,28,.08); }
+/* Bamboo: one green stalk standing up, with darker joints, on a light background like sticks */
+.bamboo-icon { background: linear-gradient(180deg, transparent 0 30%, #55702a 30% 36%, transparent 36% 68%, #55702a 68% 74%, transparent 74% 100%) center / 24% 100% no-repeat, linear-gradient(90deg, #8fb33a 0 60%, #769a2e 60% 100%) center / 24% 100% no-repeat, var(--surface-soft); box-shadow: inset -8px -8px 0 rgba(60,80,20,.08); }
 .total-pills { display: flex; flex-wrap: wrap; gap: 12px; }
 .stack-text { color: var(--muted); font-family: "Segoe UI", Arial, sans-serif; font-size: 12px; font-weight: 600; }
 .list-savings { margin: 12px 2px 0; color: var(--forest); font-size: 13px; font-weight: 750; }

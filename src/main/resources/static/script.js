@@ -22,13 +22,18 @@ const ICON_CLASSES = {
     Sticks: "stick-icon",
     Stone: "stone-icon",
     Cobblestone: "cobblestone-icon",
-    Wool: "wool-icon"
+    Wool: "wool-icon",
+    Bamboo: "bamboo-icon"
 };
 
+// e.g. "Dark Oak Planks" -> "plank-icon wood-dark-oak". Plain "Planks" and "Logs" (any wood)
+// get no wood class, so they keep the default browns.
 function iconClass(materialName) {
     if (ICON_CLASSES[materialName]) return ICON_CLASSES[materialName];
     // "Spruce Logs", "Crimson Stems" and "Blocks of Bamboo" look like logs; other wood like planks.
-    return /Logs$|Stems$|^Blocks of/.test(materialName) ? "log-icon" : "plank-icon";
+    const shape = /Logs$|Stems$|^Blocks of/.test(materialName) ? "log-icon" : "plank-icon";
+    const wood = woodTypes.find(type => Object.values(type.items).includes(materialName));
+    return wood ? `${shape} wood-${wood.name.toLowerCase().replace(/ /g, "-")}` : shape;
 }
 
 // Plain "Planks" and "Logs" are the ones sticks, chests and beds use: any type of wood will do.
