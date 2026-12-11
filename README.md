@@ -4,7 +4,7 @@ A web app that turns a Minecraft build's material list into **exactly what you n
 
 Build tutorials often open with a materials page: *"236 oak stairs, 36 birch gates, 6 beds..."*. But they don't tell you how many logs that is, or how many stacks to bring. MineBlock Converter works that out, and its shopping list lets you plan a whole build at once.
 
-![The calculator working out 324 stairs: 486 planks (7 stacks + 38) and 122 logs (1 stack + 58)](docs/screenshot1.png)
+![The calculator working out 236 cherry stairs: 354 cherry planks (5 stacks + 34) and 89 cherry logs (1 stack + 25)](docs/screenshot1.png)
 
 ## Features
 
@@ -13,7 +13,7 @@ Build tutorials often open with a materials page: *"236 oak stairs, 36 birch gat
 - **A shopping list for a whole build.** Add items, edit quantities in place, and get combined totals.
 - **Leftovers are shared across the list.** Totals are worked out for the whole list at once, so spare planks from one item count toward the next. For example, 4 oak stairs + 2 oak buttons need 2 oak logs together, not 3, and the list tells you what combining saved.
 - **Stack counts** next to every total, e.g. `300 planks (4 stacks + 44)`.
-- **Every wood type:** oak, spruce, birch, jungle, acacia, dark oak, mangrove, cherry and pale oak, plus crimson and warped (which grow as stems and have no boats) and bamboo (a block of bamboo makes only 2 planks, and its boat is a raft). Pick an item, then its wood type, and totals are kept separate for each wood.
+- **Every wood type:** oak, spruce, birch, jungle, acacia, dark oak, mangrove, cherry and pale oak, plus crimson and warped (which grow as stems and have no boats) and bamboo (a block of bamboo makes only 2 planks, and its boat is a raft). Pick an item, then its wood type, and totals are kept separate for each wood. Each wood type has its own icon colour, so you can tell the totals apart at a glance.
 - **Any-wood items:** sticks, chests and beds can use planks of any wood, so they're counted as `planks (any wood)`.
 - **158 items** across wood, stone, cobblestone and wool, including building blocks like planks and logs.
 - **Copy the list** as plain text to paste into chat or notes.
@@ -31,9 +31,9 @@ Total: 36 oak planks · 12 stone · 6 wool · 6 planks (any wood) · 9 oak logs
        · 12 cobblestone · 2 logs (any wood)
 ```
 
-The shopping list in the app, with trapdoors, gates and stairs combined into one total:
+The shopping list in the app, with a build's materials list turned into what to gather, kept separate for each wood type:
 
-![A shopping list of 36 trapdoors, 12 gates and 195 stairs, with a combined total of 450 planks, 48 sticks and 113 logs](docs/screenshot2.png)
+![A shopping list of 236 oak stairs, 36 birch gates, 6 beds and 36 stone slabs. What to gather: 89 oak logs, 18 birch logs, 23 logs of any wood, 18 wool and 18 cobblestone, plus the planks, sticks and stone they're crafted into](docs/screenshot2.png)
 
 ## How it works
 
@@ -109,4 +109,5 @@ src/main/resources/static/
 - [x] Building blocks like planks and logs can be picked directly
 - [x] Group the item dropdown by family
 - [x] Wood types (oak, spruce, dark oak, …) with totals for each type
+- [x] Icon colours for each wood type
 - [ ] Saved, named lists you can reopen
