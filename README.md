@@ -4,6 +4,10 @@ A web app that turns a Minecraft build's material list into **exactly what you n
 
 Build tutorials often open with a materials page: *"236 oak stairs, 36 birch gates, 6 beds..."*. But they don't tell you how many logs that is, or how many stacks to bring. MineBlock Converter works that out, and its shopping list lets you plan a whole build at once.
 
+**Try it live: <https://mineblockconverter-web.onrender.com/>**
+
+*It runs on Render's free plan, so if no one has visited for a while, the first load can take up to a minute while the server starts.*
+
 ![The calculator working out 236 cherry stairs: 354 cherry planks (5 stacks + 34) and 89 cherry logs (1 stack + 25)](docs/screenshot1.png)
 
 ## Features
