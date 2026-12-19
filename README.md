@@ -12,14 +12,17 @@ Build tutorials often open with a materials page: *"236 oak stairs, 36 birch gat
 
 ## Features
 
+- **Recipes straight from Minecraft.** The recipes are read from the game's own data files (currently Minecraft 26.4.1), not typed in by hand, so the numbers match the game.
+- **Uses the cheapest recipe.** When something can be made more than one way, the app picks the way that takes the fewest gathered items. For example, stone stairs come from the stonecutter (1 stone each) rather than the crafting table (6 stone for 4).
 - **Works back through every recipe step.** Banners need sticks, sticks need planks, planks need logs. The app follows the chain all the way to what you gather.
-- **Recipes with more than one ingredient.** For example, a bed takes 3 wool + 3 planks, and a fence takes planks + sticks.
+- **Recipes with more than one ingredient.** For example, a bed takes 3 wool of its colour + 3 planks, and a fence takes planks + sticks.
 - **A shopping list for a whole build.** Add items, edit quantities in place, and get combined totals.
 - **Leftovers are shared across the list.** Totals are worked out for the whole list at once, so spare planks from one item count toward the next. For example, 4 oak stairs + 2 oak buttons need 2 oak logs together, not 3, and the list tells you what combining saved.
 - **Stack counts** next to every total, e.g. `300 planks (4 stacks + 44)`.
-- **Every wood type:** oak, spruce, birch, jungle, acacia, dark oak, mangrove, cherry and pale oak, plus crimson and warped (which grow as stems and have no boats) and bamboo (a block of bamboo makes only 2 planks, and its boat is a raft). Pick an item, then its wood type, and totals are kept separate for each wood. Each wood type has its own icon colour, so you can tell the totals apart at a glance.
+- **Every wood type:** oak, spruce, birch, jungle, acacia, dark oak, mangrove, cherry, pale oak and poplar, plus crimson and warped (which grow as stems and have no boats) and bamboo (a block of bamboo makes only 2 planks, and its boat is a raft). Pick an item, then its wood type, and totals are kept separate for each wood. Each wood type has its own icon colour, so you can tell the totals apart at a glance.
 - **Any-wood items:** sticks, chests and beds can use planks of any wood, so they're counted as `planks (any wood)`.
-- **158 items** across wood, stone, cobblestone and wool, including building blocks like planks and logs.
+- **Every wool colour:** wool, carpets, beds and banners in all 16 colours, each with its own icon colour.
+- **230 items** across wood, stone, cobblestone and wool, including building blocks like planks and logs.
 - **Copy the list** as plain text to paste into chat or notes.
 - **Saved between visits:** your list stays in the browser.
 - **Dark mode:** light theme is enabled by default and the theme is remembered across visits.
@@ -28,11 +31,11 @@ Build tutorials often open with a materials page: *"236 oak stairs, 36 birch gat
 
 ```
 Oak Stairs    ×24   →  36 oak planks · 9 oak logs
-Stone Stairs  ×8    →  12 stone · 12 cobblestone
-Beds          ×2    →  6 wool · 6 planks (any wood) · 2 logs (any wood)
+Stone Stairs  ×8    →  8 stone · 8 cobblestone
+White Beds    ×2    →  6 white wool · 6 planks (any wood) · 2 logs (any wood)
 ──────────────────────────────────────────────────────────────────────
-Total: 36 oak planks · 12 stone · 6 wool · 6 planks (any wood) · 9 oak logs
-       · 12 cobblestone · 2 logs (any wood)
+Total: 36 oak planks · 8 stone · 6 white wool · 6 planks (any wood) · 9 oak logs
+       · 8 cobblestone · 2 logs (any wood)
 ```
 
 The shopping list in the app, with a build's materials list turned into what to gather, kept separate for each wood type:
@@ -49,15 +52,23 @@ To work out a list, the server:
 2. **Processes materials in dependency order** using a topological sort (Kahn's algorithm). A material is only worked out once *every* recipe that uses it has added its share.
 3. **Rounds up once per material**, on the combined amount. Because of step 2, rounding happens on the whole list's total rather than on each item separately.
 
-New recipes are data. Adding a family means adding lines to [`RecipeRepository`](src/main/java/com/ananya/mineblockconverter/model/RecipeRepository.java):
+### Where the recipes come from
 
-```java
-.ingredient("Planks", 4, of("Logs", 1))             // 1 log → 4 planks (any wood)
-.ingredient("Sticks", 4, of("Planks", 2))           // 2 planks → 4 sticks
-.item("Beds", 1, of("Wool", 3), of("Planks", 3))    // 3 wool + 3 planks → 1 bed
+Since Minecraft 1.13, the game keeps its recipes as small JSON data files. The oak stairs recipe draws the crafting grid as text:
+
+```json
+"pattern": ["#  ", "## ", "###"],
+"key": { "#": "minecraft:oak_planks" },
+"result": { "count": 4, "id": "minecraft:oak_stairs" }
 ```
 
-Wood types are generated: each one is a line like `new Wood("Crimson", "Stems", null)` (what it's gathered as, and its boat, if any), and every type gets the same stairs, slabs, doors, fences and so on.
+[`RecipeImporter`](src/main/java/com/ananya/mineblockconverter/importer/RecipeImporter.java) reads these from the official `server.jar` and turns them into [`recipes.json`](src/main/resources/recipes.json) (6 oak planks → 4 oak stairs). It also keeps the game's English item names and its tags, the groups like "any planks" that recipes use. It only reads data files and never runs the game's code. The output has one recipe per line, so updating to a new Minecraft version shows up in `git diff` as a list of changed recipes.
+
+### Picking one recipe per item
+
+The game's recipes go in circles (iron ingots make iron blocks, which make iron ingots), and many items can be made more than one way. [`RecipeChooser`](src/main/java/com/ananya/mineblockconverter/model/RecipeChooser.java) gives every gathered item a cost of 1 and works out every other item's cost from its cheapest recipe, cheapest items first, in the style of Dijkstra's algorithm. Each item is only worked out from items that were already worked out, so the chosen recipes can never form a loop. When two recipes cost the same, it picks the one that makes fewer at a time, so there are fewer leftovers.
+
+A short base list in [`RecipeRepository`](src/main/java/com/ananya/mineblockconverter/model/RecipeRepository.java) says where "what to gather" stops even though a recipe exists. Examples are ingots, gems, dyes, cobblestone and white wool, which can be crafted from string but is normally sheared.
 
 ## Tech stack
 
@@ -81,6 +92,17 @@ Then open <http://localhost:8080>.
 
 Run the tests with `./mvnw test` (or `mvnw.cmd test`).
 
+### Updating the recipes for a new Minecraft version
+
+Download the new `server.jar` (from minecraft.net, or the links in Mojang's [version list](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json)), then run:
+
+```bash
+./mvnw compile exec:java -Dexec.mainClass=com.ananya.mineblockconverter.importer.RecipeImporter \
+    -Dexec.args="path/to/server.jar src/main/resources/recipes.json"
+```
+
+It prints how many recipes it wrote and which kinds it skipped, such as smithing and dyeing armour.
+
 ## API
 
 | Method | Endpoint | What it does |
@@ -88,20 +110,24 @@ Run the tests with `./mvnw test` (or `mvnw.cmd test`).
 | `GET` | `/materials` | Lists the items you can pick, in dropdown order |
 | `GET` | `/materials/groups` | The same items, grouped by family (Oak, Spruce, ..., Stone, ...) |
 | `GET` | `/materials/woods` | Each wood type and what its items are called, e.g. Crimson's logs are `Crimson Stems` |
-| `GET` | `/convert?material=Beds&quantity=2` | Works out one item |
-| `POST` | `/convert/batch` | Works out a whole list. Body: `{"Oak Stairs": 24, "Beds": 2}` |
+| `GET` | `/convert?material=White%20Beds&quantity=2` | Works out one item |
+| `POST` | `/convert/batch` | Works out a whole list. Body: `{"Oak Stairs": 24, "White Beds": 2}` |
 
 ## Project structure
 
 ```
 src/main/java/com/ananya/mineblockconverter/
 ├── controller/   REST endpoints and error handling
-├── model/        Recipe, RecipeBook, RecipeRepository (the recipe data) and result types
+├── importer/     RecipeImporter: turns Minecraft's recipe files into recipes.json
+├── model/        RecipeChooser (cheapest recipe per item), RecipeRepository (fills the
+│                 RecipeBook), the recipe data format and result types
 └── service/      ConverterService: the recipe-graph calculation
-src/main/resources/static/
-├── index.html    The page
-├── script.js     Calculator, shopping list, copy, dark mode
-└── styles.css
+src/main/resources/
+├── recipes.json  Minecraft's recipes, item names and tags
+└── static/
+    ├── index.html    The page
+    ├── script.js     Calculator, shopping list, copy, dark mode
+    └── styles.css
 ```
 
 ## Roadmap
@@ -114,4 +140,8 @@ src/main/resources/static/
 - [x] Group the item dropdown by family
 - [x] Wood types (oak, spruce, dark oak, …) with totals for each type
 - [x] Icon colours for each wood type
+- [x] Recipes read from Minecraft's own data, using the cheapest recipe (stonecutter included)
+- [ ] Every block in the game, with a searchable item picker
+- [ ] Load a schematic file and turn it into a shopping list
+- [ ] Download the list as a .txt or .csv file
 - [ ] Saved, named lists you can reopen

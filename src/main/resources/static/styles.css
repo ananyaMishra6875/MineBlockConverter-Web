@@ -257,8 +257,23 @@ select:focus, input:focus { outline: 3px solid var(--focus-ring); border-color: 
 /* Stone: smooth grey with a faint seam; cobblestone: lumpy grey blotches */
 .stone-icon { background: linear-gradient(180deg, #9a9a9a 0 48%, #868686 48% 52%, #9a9a9a 52% 100%); box-shadow: inset -8px -8px 0 rgba(40,40,40,.14); }
 .cobblestone-icon { background: radial-gradient(circle at 25% 30%, #a3a3a3 0 18%, transparent 19%), radial-gradient(circle at 72% 28%, #8c8c8c 0 16%, transparent 17%), radial-gradient(circle at 40% 72%, #959595 0 20%, transparent 21%), radial-gradient(circle at 80% 75%, #a8a8a8 0 14%, transparent 15%), #6f6f6f; box-shadow: inset -8px -8px 0 rgba(30,30,30,.16); }
-/* Wool: soft off-white with a woven look */
-.wool-icon { background: repeating-linear-gradient(45deg, #ecebe6 0 3px, #dddbd3 3px 5px), #ecebe6; box-shadow: inset -8px -8px 0 rgba(90,85,70,.12); }
+/* Wool: a woven look in the wool's colour (off-white unless a colour below sets it) */
+.wool-icon { --wool: #ecebe6; background: repeating-linear-gradient(45deg, var(--wool) 0 3px, color-mix(in srgb, var(--wool) 88%, black) 3px 5px), var(--wool); box-shadow: inset -8px -8px 0 rgba(90,85,70,.12); }
+.wool-orange     { --wool: #f07613; }
+.wool-magenta    { --wool: #bd44b3; }
+.wool-light-blue { --wool: #3aafd9; }
+.wool-yellow     { --wool: #f8c527; }
+.wool-lime       { --wool: #70b919; }
+.wool-pink       { --wool: #ed8dac; }
+.wool-gray       { --wool: #3e4447; }
+.wool-light-gray { --wool: #8e8e86; }
+.wool-cyan       { --wool: #158991; }
+.wool-purple     { --wool: #792aac; }
+.wool-blue       { --wool: #35399d; }
+.wool-brown      { --wool: #724728; }
+.wool-green      { --wool: #546d1b; }
+.wool-red        { --wool: #a12722; }
+.wool-black      { --wool: #141519; }
 /* Sticks: a thin diagonal brown stick on a light background */
 .stick-icon { background: linear-gradient(135deg, transparent 0 42%, #8a6339 42% 58%, transparent 58% 100%), var(--surface-soft); box-shadow: inset -8px -8px 0 rgba(91,59,28,.08); }
 /* Bamboo: one green stalk standing up, with darker joints, on a light background like sticks */

@@ -22,7 +22,6 @@ const ICON_CLASSES = {
     Sticks: "stick-icon",
     Stone: "stone-icon",
     Cobblestone: "cobblestone-icon",
-    Wool: "wool-icon",
     Bamboo: "bamboo-icon"
 };
 
@@ -30,6 +29,9 @@ const ICON_CLASSES = {
 // get no wood class, so they keep the default browns.
 function iconClass(materialName) {
     if (ICON_CLASSES[materialName]) return ICON_CLASSES[materialName];
+    // "Light Blue Wool" -> "wool-icon wool-light-blue"
+    const wool = materialName.match(/^(.+) Wool$/);
+    if (wool) return `wool-icon wool-${wool[1].toLowerCase().replace(/ /g, "-")}`;
     // "Spruce Logs", "Crimson Stems" and "Blocks of Bamboo" look like logs; other wood like planks.
     const shape = /Logs$|Stems$|^Blocks of/.test(materialName) ? "log-icon" : "plank-icon";
     const wood = woodTypes.find(type => Object.values(type.items).includes(materialName));
@@ -45,7 +47,7 @@ function displayName(item) {
 }
 
 // "Oak Planks", 3 -> "oak planks"; "Oak Logs", 1 -> "oak log"; "Blocks of Bamboo", 1 -> "block of bamboo";
-// "Logs", 2 -> "logs (any wood)". Wool, Stone and Cobblestone don't change.
+// "Logs", 2 -> "logs (any wood)". White Wool, Stone and Cobblestone don't change.
 function unitName(item, count) {
     let name = item.toLowerCase();
     if (count === 1) {
@@ -60,7 +62,7 @@ function amountText(item, count) {
     return `${count.toLocaleString()} ${unitName(item, count)}`;
 }
 
-// [{item: "Wool", count: 6}, {item: "Planks", count: 6}] -> "6 wool · 6 planks"
+// [{item: "White Wool", count: 6}, {item: "Planks", count: 6}] -> "6 white wool · 6 planks (any wood)"
 function needsText(needs) {
     return needs.map(need => amountText(need.item, need.count)).join(" · ");
 }
@@ -272,7 +274,7 @@ const clearListButton = document.getElementById("clearListButton");
 const copyListButton = document.getElementById("copyListButton");
 
 // Each entry: { material, quantity, needs }. needs is filled in by the server,
-// e.g. [{item: "Wool", count: 6}, {item: "Planks", count: 6}, {item: "Logs", count: 2}].
+// e.g. [{item: "White Wool", count: 6}, {item: "Planks", count: 6}, {item: "Logs", count: 2}].
 let shoppingList = [];
 // The whole list worked out together by the server, so leftovers carry over between items.
 let listTotals = [];
@@ -303,8 +305,18 @@ function saveList() {
 const OLD_WOOD_NAMES = ["Logs", "Planks", "Stairs", "Slabs", "Trapdoors", "Doors", "Gates",
     "Fence Posts", "Signs", "Buttons", "Pressure Plates", "Boats"];
 
+// When the app started using Minecraft's own data, wool items got colours (the old ones are
+// read as white), and fences and gates got the game's names.
+const RENAMED = {Wool: "White Wool", Carpets: "White Carpets", Beds: "White Beds", Banners: "White Banners"};
+
+// e.g. "Gates" -> "Oak Fence Gates", "Spruce Fence Posts" -> "Spruce Fences", "Beds" -> "White Beds"
 function currentName(material) {
-    return OLD_WOOD_NAMES.includes(material) ? `Oak ${material}` : material;
+    if (OLD_WOOD_NAMES.includes(material)) material = `Oak ${material}`;
+    if (material.endsWith(" Fence Posts")) return material.replace(/ Fence Posts$/, " Fences");
+    if (material.endsWith(" Gates") && !material.endsWith(" Fence Gates")) {
+        return material.replace(/ Gates$/, " Fence Gates");
+    }
+    return RENAMED[material] ?? material;
 }
 
 // Reads the saved list, skipping anything malformed or no longer a known material.
@@ -558,8 +570,8 @@ function hasInvalidQuantity() {
 }
 
 // Plain text for pasting into chat or notes, e.g.
-//   Beds ×2 → 6 wool · 6 planks · 2 logs
-//   Total: 6 wool · 6 planks · 2 logs
+//   White Beds ×2 → 6 white wool · 6 planks (any wood) · 2 logs (any wood)
+//   Total: 6 white wool · 6 planks (any wood) · 2 logs (any wood)
 function listAsText() {
     const lines = shoppingList.map(entry =>
         `${entry.material} ×${entry.quantity.toLocaleString()} → ${needsText(entry.needs)}`);

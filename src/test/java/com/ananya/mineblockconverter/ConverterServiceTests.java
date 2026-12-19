@@ -70,9 +70,9 @@ class ConverterServiceTests {
         Map<String, WoodType> woods = new LinkedHashMap<>();
         service.getWoodTypes().forEach(wood -> woods.put(wood.name(), wood));
 
-        assertEquals(12, woods.size());
-        assertEquals(List.of("Logs", "Planks", "Stairs", "Slabs", "Trapdoors", "Doors", "Gates",
-                        "Fence Posts", "Signs", "Buttons", "Pressure Plates", "Boats"),
+        assertEquals(13, woods.size());
+        assertEquals(List.of("Logs", "Planks", "Stairs", "Slabs", "Trapdoors", "Doors", "Fence Gates",
+                        "Fences", "Signs", "Buttons", "Pressure Plates", "Boats"),
                 List.copyOf(woods.get("Oak").items().keySet()));
         assertEquals("Dark Oak Stairs", woods.get("Dark Oak").items().get("Stairs"));
         // Nether wood: logs are stems, and there are no boats
@@ -92,63 +92,90 @@ class ConverterServiceTests {
     }
 
     @Test
-    void calculatesStoneStairsAndCobblestone() {
+    void poplarIsAWoodTypeToo() {
+        // Poplar was added in Minecraft 26.4 and came in with the game's data
+        assertEquals(needs("Poplar Planks", 6, "Poplar Logs", 2), service.convert("Poplar Stairs", 4).needs());
+    }
+
+    @Test
+    void stoneStairsComeFromTheStonecutter() {
         ConversionResult result = service.convert("Stone Stairs", 8);
 
-        assertEquals(needs("Stone", 12, "Cobblestone", 12), result.needs());
+        // The stonecutter makes 1 stair from 1 stone; the crafting table would need 12 stone for 8
+        assertEquals(needs("Stone", 8, "Cobblestone", 8), result.needs());
+        assertEquals(1, result.recipeOutput());
+        assertEquals(List.of(new Ingredient("Stone", 1)), result.recipeInputs());
+    }
+
+    @Test
+    void equallyCheapRecipesPreferFewerLeftovers() {
+        // Slabs cost half a stone either way, but the stonecutter makes 2 at a time, not 6
+        assertEquals(needs("Stone", 2, "Cobblestone", 2), service.convert("Stone Slabs", 3).needs());
+        // Same for walls: 1 at a time, so 7 walls are 7 cobblestone (two crafts of 6 would be 12)
+        assertEquals(needs("Cobblestone", 7), service.convert("Cobblestone Walls", 7).needs());
     }
 
     @Test
     void cobblestoneItemsNeedOnlyCobblestone() {
+        // Furnaces take any stone crafting material; cobblestone is listed first, so it's used
         assertEquals(needs("Cobblestone", 24), service.convert("Furnaces", 3).needs());
-        // 7 walls is two crafts of 6
-        assertEquals(needs("Cobblestone", 12), service.convert("Cobblestone Walls", 7).needs());
+        // Cobblestone stairs could also be cut from stone, but that would mean smelting it first
+        assertEquals(needs("Cobblestone", 5), service.convert("Cobblestone Stairs", 5).needs());
     }
 
     @Test
     void stoneAndCobblestoneItemsShareCobblestone() {
         Map<String, Integer> list = new LinkedHashMap<>();
-        list.put("Stone Stairs", 8);  // 12 stone, smelted from 12 cobblestone
+        list.put("Stone Stairs", 8);  // 8 stone, smelted from 8 cobblestone
         list.put("Furnaces", 1);      // 8 cobblestone
 
         BatchResult result = service.convertBatch(list);
 
-        assertEquals(needs("Stone", 12, "Cobblestone", 20), result.totals());
+        assertEquals(needs("Stone", 8, "Cobblestone", 16), result.totals());
     }
 
     @Test
     void calculatesCarpetsWithNothingBehindWool() {
-        ConversionResult result = service.convert("Carpets", 30);
+        ConversionResult result = service.convert("White Carpets", 30);
 
-        assertEquals(needs("Wool", 20), result.needs());  // 2 wool make 3 carpets
+        assertEquals(needs("White Wool", 20), result.needs());  // 2 wool make 3 carpets
     }
 
     @Test
     void bedsNeedWoolAndPlanks() {
-        ConversionResult result = service.convert("Beds", 2);
+        ConversionResult result = service.convert("White Beds", 2);
 
-        assertEquals(needs("Wool", 6, "Planks", 6, "Logs", 2), result.needs());
-        assertEquals(List.of(new Ingredient("Wool", 3), new Ingredient("Planks", 3)), result.recipeInputs());
+        assertEquals(needs("White Wool", 6, "Planks", 6, "Logs", 2), result.needs());
+        assertEquals(List.of(new Ingredient("White Wool", 3), new Ingredient("Planks", 3)), result.recipeInputs());
+    }
+
+    @Test
+    void woolItemsComeInEveryColour() {
+        // Coloured wool is gathered from dyed sheep, so red beds stop at red wool, not dye
+        assertEquals(needs("Red Wool", 3, "Planks", 3, "Logs", 1), service.convert("Red Beds", 1).needs());
+        assertEquals(needs("Light Blue Wool", 2), service.convert("Light Blue Carpets", 3).needs());
+        // White wool can be crafted from string, but it's on the base list, so it stops there too
+        assertEquals(needs("White Wool", 2), service.convert("White Carpets", 3).needs());
     }
 
     @Test
     void bannersWorkBackThroughSticks() {
-        ConversionResult result = service.convert("Banners", 2);
+        ConversionResult result = service.convert("White Banners", 2);
 
         // 2 sticks is one craft (2 planks make 4 sticks), and 2 planks need 1 log
-        assertEquals(needs("Wool", 12, "Sticks", 2, "Planks", 2, "Logs", 1), result.needs());
+        assertEquals(needs("White Wool", 12, "Sticks", 2, "Planks", 2, "Logs", 1), result.needs());
     }
 
     @Test
     void fencesGatesAndSignsNeedSticksToo() {
         // Sticks can be made from any wood, so their planks are counted as "any wood"
         // Planks and Logs (2 planks make 4 sticks), apart from the oak the item itself uses.
-        // Fence Posts ×3: 4 oak planks + 2 sticks
+        // Fences ×3: 4 oak planks + 2 sticks
         assertEquals(needs("Oak Planks", 4, "Sticks", 2, "Oak Logs", 1, "Planks", 2, "Logs", 1),
-                service.convert("Oak Fence Posts", 3).needs());
-        // Gates ×1: 2 oak planks + 4 sticks
-        assertEquals(needs("Oak Planks", 2, "Sticks", 4, "Oak Logs", 1, "Planks", 2, "Logs", 1),
-                service.convert("Oak Gates", 1).needs());
+                service.convert("Oak Fences", 3).needs());
+        // Fence Gates ×1: 4 sticks + 2 oak planks (the game lists the sticks first)
+        assertEquals(needs("Sticks", 4, "Oak Planks", 2, "Planks", 2, "Oak Logs", 1, "Logs", 1),
+                service.convert("Oak Fence Gates", 1).needs());
         // Signs ×3: 6 oak planks + 1 stick
         assertEquals(needs("Oak Planks", 6, "Sticks", 1, "Oak Logs", 2, "Planks", 2, "Logs", 1),
                 service.convert("Oak Signs", 3).needs());
@@ -185,19 +212,19 @@ class ConverterServiceTests {
         Map<String, Integer> list = new LinkedHashMap<>();
         list.put("Oak Stairs", 24);
         list.put("Stone Stairs", 8);
-        list.put("Carpets", 30);
+        list.put("White Carpets", 30);
 
         BatchResult result = service.convertBatch(list);
 
-        assertEquals(needs("Oak Planks", 36, "Stone", 12, "Wool", 20, "Oak Logs", 9, "Cobblestone", 12),
+        assertEquals(needs("Oak Planks", 36, "Stone", 8, "White Wool", 20, "Oak Logs", 9, "Cobblestone", 8),
                 result.totals());
     }
 
     @Test
     void buildingBlocksCanBePickedButSticksAndAnyWoodCant() {
         assertTrue(service.getMaterialNames().containsAll(
-                List.of("Oak Logs", "Oak Planks", "Stone", "Cobblestone", "Wool")));
-        for (String hidden : List.of("Sticks", "Planks", "Logs")) {
+                List.of("Oak Logs", "Oak Planks", "Stone", "Cobblestone", "White Wool")));
+        for (String hidden : List.of("Sticks", "Planks", "Logs", "Bamboo")) {
             assertFalse(service.getMaterialNames().contains(hidden));
             assertThrows(IllegalArgumentException.class, () -> service.convert(hidden, 4));
         }
@@ -216,11 +243,16 @@ class ConverterServiceTests {
         List<MaterialGroup> groups = service.getMaterialGroups();
 
         assertEquals(List.of("Oak", "Spruce", "Birch", "Jungle", "Acacia", "Dark Oak", "Mangrove",
-                        "Cherry", "Pale Oak", "Crimson", "Warped", "Bamboo", "Any wood",
+                        "Cherry", "Pale Oak", "Poplar", "Crimson", "Warped", "Bamboo", "Any wood",
                         "Stone", "Cobblestone", "Wool"),
                 groups.stream().map(MaterialGroup::family).toList());
-        assertEquals(List.of("Wool", "Carpets", "Beds", "Banners"), groups.getLast().items());
-        assertEquals(List.of("Chests"), groups.get(12).items());
+        // 16 colours each of wool, carpets, beds and banners
+        List<String> wool = groups.getLast().items();
+        assertEquals(64, wool.size());
+        assertEquals(List.of("White Wool", "Orange Wool"), wool.subList(0, 2));
+        assertEquals(List.of("White Carpets", "White Beds", "White Banners"),
+                List.of(wool.get(16), wool.get(32), wool.get(48)));
+        assertEquals(List.of("Chests"), groups.get(13).items());
         // The groups hold the same names, in the same order, as the plain list
         assertEquals(service.getMaterialNames(),
                 groups.stream().flatMap(group -> group.items().stream()).toList());
