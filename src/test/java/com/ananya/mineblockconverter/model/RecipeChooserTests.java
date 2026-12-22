@@ -153,12 +153,24 @@ class RecipeChooserTests {
     }
 
     @Test
+    void recolouringRecipesCanBeAskedFor() {
+        Map<String, String> names = Map.of("white_wool", "White Wool", "red_wool", "Red Wool", "red_dye", "Red Dye");
+        RecipeData data = new RecipeData("test", names, Map.of(), List.of(
+                recipe("dye_red_wool", "crafting", "red_wool", 1, input(1, "red_dye"), input(1, "white_wool"))));
+
+        assertTrue(new RecipeChooser(data, Set.of(), Set.of()).choice("red_wool").orElseThrow().gathered());
+        RecipeChooser dyeing = new RecipeChooser(data, Set.of(), Set.of(), Set.of("dye_red_wool"));
+        assertEquals("dye_red_wool", dyeing.choice("red_wool").orElseThrow().recipe());
+    }
+
+    @Test
     void namesArePlural() {
         assertEquals("Oak Logs", RecipeRepository.plural("Oak Log"));
         assertEquals("Oak Stairs", RecipeRepository.plural("Oak Stairs"));
         assertEquals("Blocks of Bamboo", RecipeRepository.plural("Block of Bamboo"));
         assertEquals("White Wool", RecipeRepository.plural("White Wool"));
         assertEquals("Furnaces", RecipeRepository.plural("Furnace"));
+        assertEquals("Magenta Dye", RecipeRepository.plural("Magenta Dye"));
         assertEquals("Oak Fence Gates", RecipeRepository.plural("Oak Fence Gate"));
     }
 }

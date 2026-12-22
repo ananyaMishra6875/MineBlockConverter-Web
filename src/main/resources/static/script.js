@@ -29,9 +29,11 @@ const ICON_CLASSES = {
 // get no wood class, so they keep the default browns.
 function iconClass(materialName) {
     if (ICON_CLASSES[materialName]) return ICON_CLASSES[materialName];
-    // "Light Blue Wool" -> "wool-icon wool-light-blue"
-    const wool = materialName.match(/^(.+) Wool$/);
-    if (wool) return `wool-icon wool-${wool[1].toLowerCase().replace(/ /g, "-")}`;
+    // "Light Blue Wool" -> "wool-icon colour-light-blue", "Red Dye" -> "dye-icon colour-red"
+    const coloured = materialName.match(/^(.+) (Wool|Dye)$/);
+    if (coloured) {
+        return `${coloured[2].toLowerCase()}-icon colour-${coloured[1].toLowerCase().replace(/ /g, "-")}`;
+    }
     // "Spruce Logs", "Crimson Stems" and "Blocks of Bamboo" look like logs; other wood like planks.
     const shape = /Logs$|Stems$|^Blocks of/.test(materialName) ? "log-icon" : "plank-icon";
     const wood = woodTypes.find(type => Object.values(type.items).includes(materialName));
@@ -151,11 +153,18 @@ async function convert(event) {
         return;
     }
 
+    await showConversion(material, quantity);
+}
+
+// What the results panel shows, so it can be worked out again when "Dye my own wool" changes
+let shownConversion = null;
+
+async function showConversion(material, quantity) {
     convertButton.classList.add("loading");
     convertButton.querySelector("span").textContent = "Calculating...";
 
     try {
-        const params = new URLSearchParams({material, quantity: quantity.toString()});
+        const params = new URLSearchParams({material, quantity: quantity.toString(), dyeWool: String(dyeWool)});
         const response = await fetch(`/convert?${params}`);
         const result = await response.json();
 
@@ -174,9 +183,11 @@ async function convert(event) {
 
         emptyState.hidden = true;
         resultsContent.hidden = false;
+        shownConversion = {material, quantity};
     } catch (error) {
         emptyState.hidden = false;
         resultsContent.hidden = true;
+        shownConversion = null;
         showError(error.message);
     } finally {
         convertButton.classList.remove("loading");
@@ -218,6 +229,7 @@ document.getElementById("resetButton").addEventListener("click", () => {
     clearValidation();
     emptyState.hidden = false;
     resultsContent.hidden = true;
+    shownConversion = null;
     document.getElementById("recipeChip").textContent = "Ready";
     materialSelect.focus();
 });
@@ -544,7 +556,7 @@ async function recalculateList() {
     const payload = Object.fromEntries(shoppingList.map(entry => [entry.material, entry.quantity]));
 
     try {
-        const response = await fetch("/convert/batch", {
+        const response = await fetch(`/convert/batch?dyeWool=${dyeWool}`, {
             method: "POST",
             headers: {"Content-Type": "application/json"},
             body: JSON.stringify(payload)
@@ -600,6 +612,31 @@ async function copyList() {
         showListError("Couldn't copy to the clipboard. Your browser may be blocking it.");
     }
 }
+
+/* ---------- Dye my own wool ---------- */
+
+// Off: coloured wool is gathered (from dyed sheep). On: it's white wool + dye, crafted 1 to 1.
+// Applies to the calculator and the shopping list, and is remembered like the theme.
+const DYE_WOOL_STORAGE_KEY = "mineblock.dyeWool";
+const dyeWoolToggle = document.getElementById("dyeWoolToggle");
+let dyeWool = false;
+try {
+    dyeWool = localStorage.getItem(DYE_WOOL_STORAGE_KEY) === "true";
+} catch {
+    // Storage unavailable: start with it off
+}
+dyeWoolToggle.checked = dyeWool;
+
+dyeWoolToggle.addEventListener("change", () => {
+    dyeWool = dyeWoolToggle.checked;
+    try {
+        localStorage.setItem(DYE_WOOL_STORAGE_KEY, String(dyeWool));
+    } catch {
+        // Can't save; it still applies for this visit.
+    }
+    if (shownConversion) showConversion(shownConversion.material, shownConversion.quantity);
+    recalculateList();
+});
 
 /* ---------- Theme ---------- */
 

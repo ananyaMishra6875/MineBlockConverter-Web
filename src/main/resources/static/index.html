@@ -74,6 +74,14 @@
                             <p class="field-error" id="quantityError" role="alert"></p>
                         </div>
 
+                        <label class="toggle-row" for="dyeWoolToggle">
+                            <input type="checkbox" id="dyeWoolToggle">
+                            <span>
+                                <strong>Dye my own wool</strong>
+                                <small>Count coloured wool as white wool + dye, instead of wool sheared from dyed sheep. Applies to the shopping list too.</small>
+                            </span>
+                        </label>
+
                         <button class="convert-button" id="convertButton" type="submit">
                             <span>Calculate resources</span><span class="button-arrow" aria-hidden="true">→</span>
                         </button>
@@ -136,7 +144,7 @@
                         <div class="total-pills" id="totalPills"></div>
                     </div>
                     <p class="list-savings" id="listSavings" hidden></p>
-                    <p class="list-note">The total is worked out for the whole list at once (1 log = 4 planks, 2 planks = 4 sticks, 1 cobblestone smelts into 1 stone), so leftovers from one item count toward the next. That's why it can be less than adding up the rows. Logs, cobblestone and wool are gathered directly. Sticks, chests and beds can use planks of any wood.</p>
+                    <p class="list-note">The total is worked out for the whole list at once (1 log = 4 planks, 2 planks = 4 sticks, 1 cobblestone smelts into 1 stone), so leftovers from one item count toward the next. That's why it can be less than adding up the rows. Logs, cobblestone and wool are gathered directly, unless you dye your own wool. Sticks, chests and beds can use planks of any wood.</p>
                     <p class="list-error" id="listError" role="alert" hidden></p>
                 </div>
             </section>

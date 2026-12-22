@@ -64,16 +64,28 @@ public class RecipeRepository {
     private static final Set<String> SAME_IN_PLURAL = Set.of(
             "Wool", "Stone", "Cobblestone", "Deepslate", "Bamboo", "Glass", "Sand", "Gravel", "Dirt",
             "Clay", "Terracotta", "Concrete", "Ice", "Snow", "Netherrack", "Obsidian", "Moss", "Leather",
-            "Wheat", "Redstone", "Coal", "Quartz", "Lazuli", "Dust", "Powder", "Meal");
+            "Wheat", "Redstone", "Coal", "Quartz", "Lazuli", "Dust", "Powder", "Meal", "Dye");
 
-    // The data only changes with a new build, so it's read once
-    private static RecipeBook loaded;
+    // The data only changes with a new build, so each book is made once
+    private static RecipeBook usual;
+    private static RecipeBook dyeingWool;
 
-    public static synchronized RecipeBook load() {
-        if (loaded == null) {
-            loaded = build(readData());
+    /** The usual recipe book: coloured wool is gathered, from dyed sheep. */
+    public static RecipeBook load() {
+        return load(false);
+    }
+
+    /**
+     * @param dyeWool true for the book where you dye your own wool: coloured wool is made from
+     *                1 white wool + 1 dye in the crafting grid, and its carpets, beds and banners follow
+     */
+    public static synchronized RecipeBook load(boolean dyeWool) {
+        if (dyeWool) {
+            if (dyeingWool == null) dyeingWool = build(readData(), true);
+            return dyeingWool;
         }
-        return loaded;
+        if (usual == null) usual = build(readData(), false);
+        return usual;
     }
 
     static RecipeData readData() {
@@ -91,13 +103,18 @@ public class RecipeRepository {
      * Builds the book. For now the dropdown offers the families the app had before it read
      * the game's data: each wood type, chests, stone, cobblestone and wool.
      */
-    static RecipeBook build(RecipeData data) {
+    static RecipeBook build(RecipeData data, boolean dyeWool) {
         List<String> colours = data.tags().get("wool").stream()
                 .map(wool -> wool.substring(0, wool.length() - "_wool".length()))
                 .toList();
         Set<String> base = new HashSet<>(BASE_ITEMS);
         colours.forEach(colour -> base.add(colour + "_dye"));
-        RecipeChooser chooser = new RecipeChooser(data, base, ANY_ITEMS.keySet());
+        // e.g. "dye_magenta_wool": 1 magenta dye + 1 wool of another colour (white is cheapest) → 1 magenta wool
+        Set<String> recolouring = new HashSet<>();
+        if (dyeWool) {
+            colours.forEach(colour -> recolouring.add("dye_" + colour + "_wool"));
+        }
+        RecipeChooser chooser = new RecipeChooser(data, base, ANY_ITEMS.keySet(), recolouring);
         Names names = new Names(data.names());
 
         // Family → the ids picked from it, in dropdown order

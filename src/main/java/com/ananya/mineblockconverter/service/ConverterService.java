@@ -27,13 +27,24 @@ import org.springframework.stereotype.Service;
 public class ConverterService {
     private static final int MAX_QUANTITY = 1_000_000;
 
-    private final RecipeBook book = RecipeRepository.load();
+    private final RecipeBook book = RecipeRepository.load(false);
+    // The same items, but coloured wool is dyed in the crafting grid instead of gathered
+    private final RecipeBook dyeingWoolBook = RecipeRepository.load(true);
 
     public ConversionResult convert(String materialName, int quantity) {
-        validate(materialName, quantity);
-        List<ResourceAmount> needs = workBackwards(Map.of(materialName, quantity));
+        return convert(materialName, quantity, false);
+    }
 
-        Recipe recipe = book.recipe(materialName);
+    /**
+     * @param dyeWool true to count coloured wool as white wool + dye (you dye it yourself),
+     *                false to count it as gathered (from dyed sheep)
+     */
+    public ConversionResult convert(String materialName, int quantity, boolean dyeWool) {
+        validate(materialName, quantity);
+        RecipeBook recipes = recipes(dyeWool);
+        List<ResourceAmount> needs = workBackwards(recipes, Map.of(materialName, quantity));
+
+        Recipe recipe = recipes.recipe(materialName);
         if (recipe == null) {
             // Gathered directly, e.g. Logs: no recipe to show
             return new ConversionResult(materialName, quantity, 0, List.of(), needs);
@@ -42,6 +53,10 @@ public class ConverterService {
     }
 
     public BatchResult convertBatch(Map<String, Integer> quantities) {
+        return convertBatch(quantities, false);
+    }
+
+    public BatchResult convertBatch(Map<String, Integer> quantities, boolean dyeWool) {
         if (quantities == null || quantities.isEmpty()) {
             throw new IllegalArgumentException("At least one material quantity is required.");
         }
@@ -52,10 +67,14 @@ public class ConverterService {
             if (entry.getValue() == null) {
                 throw new IllegalArgumentException("Quantity is required for " + entry.getKey() + ".");
             }
-            items.add(convert(entry.getKey(), entry.getValue()));
+            items.add(convert(entry.getKey(), entry.getValue(), dyeWool));
             wanted.put(entry.getKey(), entry.getValue());
         }
-        return new BatchResult(items, workBackwards(wanted));
+        return new BatchResult(items, workBackwards(recipes(dyeWool), wanted));
+    }
+
+    private RecipeBook recipes(boolean dyeWool) {
+        return dyeWool ? dyeingWoolBook : book;
     }
 
     public List<String> getMaterialNames() {
@@ -95,14 +114,14 @@ public class ConverterService {
      * items share (like Planks) appear once, where they're first needed. A picked building
      * block is included with its own amount added in, e.g. Planks ×20 gives 20 Planks, 5 Logs.
      */
-    private List<ResourceAmount> workBackwards(Map<String, Integer> wanted) {
+    private List<ResourceAmount> workBackwards(RecipeBook recipes, Map<String, Integer> wanted) {
         // 1. Find every material involved, nearest first.
         Set<String> involved = new LinkedHashSet<>();
         Deque<String> toVisit = new ArrayDeque<>(wanted.keySet());
         while (!toVisit.isEmpty()) {
             String item = toVisit.poll();
             if (!involved.add(item)) continue;
-            Recipe recipe = book.recipe(item);
+            Recipe recipe = recipes.recipe(item);
             if (recipe != null) {
                 recipe.inputs().forEach(input -> toVisit.add(input.item()));
             }
@@ -111,7 +130,7 @@ public class ConverterService {
         // 2. Count how many involved recipes use each material.
         Map<String, Integer> usedBy = new HashMap<>();
         for (String item : involved) {
-            Recipe recipe = book.recipe(item);
+            Recipe recipe = recipes.recipe(item);
             if (recipe != null) {
                 recipe.inputs().forEach(input -> usedBy.merge(input.item(), 1, Integer::sum));
             }
@@ -132,11 +151,11 @@ public class ConverterService {
             long amount = needed.getOrDefault(item, 0L);
             // Materials are listed even when picked themselves: Planks ×10 + Stairs ×4 is 16 planks.
             // Items like Stairs aren't: you place those, nothing else is made from them.
-            if (book.isMaterial(item)) {
+            if (recipes.isMaterial(item)) {
                 result.add(new ResourceAmount(item, amount));
             }
 
-            Recipe recipe = book.recipe(item);
+            Recipe recipe = recipes.recipe(item);
             if (recipe == null) continue;  // gathered directly
 
             long crafts = recipe.timesToCraft(amount);

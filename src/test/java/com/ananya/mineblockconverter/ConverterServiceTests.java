@@ -159,6 +159,38 @@ class ConverterServiceTests {
     }
 
     @Test
+    void dyeingYourOwnWoolNeedsWhiteWoolAndDye() {
+        // Usually coloured wool is gathered from dyed sheep
+        assertEquals(needs("Magenta Wool", 200), service.convert("Magenta Wool", 200).needs());
+
+        // Dyed in the crafting grid instead: 1 dye + 1 white wool make 1 magenta wool
+        ConversionResult dyed = service.convert("Magenta Wool", 200, true);
+        assertEquals(needs("Magenta Wool", 200, "Magenta Dye", 200, "White Wool", 200), dyed.needs());
+        assertEquals(List.of(new Ingredient("Magenta Dye", 1), new Ingredient("White Wool", 1)), dyed.recipeInputs());
+    }
+
+    @Test
+    void dyeingYourOwnWoolCarriesThroughToCarpetsBedsAndBanners() {
+        assertEquals(needs("Red Wool", 2, "Red Dye", 2, "White Wool", 2),
+                service.convert("Red Carpets", 3, true).needs());
+        assertEquals(needs("Red Wool", 3, "Planks", 3, "Red Dye", 3, "White Wool", 3, "Logs", 1),
+                service.convert("Red Beds", 1, true).needs());
+        // White wool has nothing to dye
+        assertEquals(needs("White Wool", 2), service.convert("White Carpets", 3, true).needs());
+    }
+
+    @Test
+    void dyeingYourOwnWoolWorksForTheWholeList() {
+        Map<String, Integer> list = new LinkedHashMap<>();
+        list.put("White Carpets", 3);  // 2 white wool
+        list.put("Blue Wool", 10);     // 10 white wool + 10 blue dye
+
+        assertEquals(needs("Blue Wool", 10, "White Wool", 12, "Blue Dye", 10),
+                service.convertBatch(list, true).totals());
+        assertEquals(needs("Blue Wool", 10, "White Wool", 2), service.convertBatch(list).totals());
+    }
+
+    @Test
     void bannersWorkBackThroughSticks() {
         ConversionResult result = service.convert("White Banners", 2);
 

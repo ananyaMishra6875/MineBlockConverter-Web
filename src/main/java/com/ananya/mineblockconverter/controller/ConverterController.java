@@ -44,13 +44,16 @@ public class ConverterController {
     @GetMapping("/convert")
     public ConversionResult convert(
             @RequestParam String material,
-            @RequestParam int quantity) {
+            @RequestParam int quantity,
+            @RequestParam(defaultValue = "false") boolean dyeWool) {
 
-        return converterService.convert(material, quantity);
+        return converterService.convert(material, quantity, dyeWool);
     }
 
+    /** dyeWool=true counts coloured wool as white wool + dye, for players who dye their own. */
     @PostMapping("/convert/batch")
-    public BatchResult convertBatch(@RequestBody Map<String, Integer> quantities) {
-        return converterService.convertBatch(quantities);
+    public BatchResult convertBatch(@RequestBody Map<String, Integer> quantities,
+                                    @RequestParam(defaultValue = "false") boolean dyeWool) {
+        return converterService.convertBatch(quantities, dyeWool);
     }
 }

@@ -67,6 +67,15 @@ public class RecipeChooser {
      *                  any wood. Other tags are replaced by their cheapest item.
      */
     public RecipeChooser(RecipeData data, Set<String> baseItems, Set<String> anyTags) {
+        this(data, baseItems, anyTags, Set.of());
+    }
+
+    /**
+     * @param recolouring recolouring recipes to use anyway, e.g. "dye_magenta_wool" (1 magenta
+     *                    dye + 1 wool of another colour → 1 magenta wool). Other recolouring
+     *                    recipes are left out.
+     */
+    public RecipeChooser(RecipeData data, Set<String> baseItems, Set<String> anyTags, Set<String> recolouring) {
         this.tags = data.tags();
         this.anyTags = Set.copyOf(anyTags);
         for (String tag : anyTags) {
@@ -76,8 +85,9 @@ public class RecipeChooser {
         }
 
         for (RecipeData.Entry recipe : data.recipes()) {
-            // Recolouring (white dye + a bed of any colour → white bed) would go in circles
-            if (recipe.id().startsWith("dye_") || baseItems.contains(recipe.result())) continue;
+            // Recolouring (white dye + a bed of any colour → white bed) is left out unless asked for
+            boolean unwantedRecolouring = recipe.id().startsWith("dye_") && !recolouring.contains(recipe.id());
+            if (unwantedRecolouring || baseItems.contains(recipe.result())) continue;
             recipes.add(recipe);
         }
         recipes.addAll(strippingRecipes(data.names().keySet()));

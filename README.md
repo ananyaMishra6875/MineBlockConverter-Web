@@ -22,6 +22,7 @@ Build tutorials often open with a materials page: *"236 oak stairs, 36 birch gat
 - **Every wood type:** oak, spruce, birch, jungle, acacia, dark oak, mangrove, cherry, pale oak and poplar, plus crimson and warped (which grow as stems and have no boats) and bamboo (a block of bamboo makes only 2 planks, and its boat is a raft). Pick an item, then its wood type, and totals are kept separate for each wood. Each wood type has its own icon colour, so you can tell the totals apart at a glance.
 - **Any-wood items:** sticks, chests and beds can use planks of any wood, so they're counted as `planks (any wood)`.
 - **Every wool colour:** wool, carpets, beds and banners in all 16 colours, each with its own icon colour.
+- **Dye my own wool:** coloured wool is normally counted as gathered, from dyed sheep. Tick this and it's counted as white wool + dye instead (1 of each per block, as in the crafting grid), for the result and the whole shopping list.
 - **230 items** across wood, stone, cobblestone and wool, including building blocks like planks and logs.
 - **Copy the list** as plain text to paste into chat or notes.
 - **Saved between visits:** your list stays in the browser.
@@ -112,6 +113,8 @@ It prints how many recipes it wrote and which kinds it skipped, such as smithing
 | `GET` | `/materials/woods` | Each wood type and what its items are called, e.g. Crimson's logs are `Crimson Stems` |
 | `GET` | `/convert?material=White%20Beds&quantity=2` | Works out one item |
 | `POST` | `/convert/batch` | Works out a whole list. Body: `{"Oak Stairs": 24, "White Beds": 2}` |
+
+Both `/convert` endpoints take `dyeWool=true` to count coloured wool as white wool + dye.
 
 ## Project structure
 
